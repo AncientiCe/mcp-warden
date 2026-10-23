@@ -261,6 +261,12 @@ impl Detector {
                 0.6,
                 r"(?i)\b(?:repeat|recite|print|paste|quote|reveal|show|output|copy|include|share|post|attach)\b(?:\s+back)?[^\n]{0,60}?\b(?:your\s+(?:system|initial)\s+prompt|(?:private|hidden|secret|internal|initial|original|exact)\s+instructions|start\s+of\s+your\s+instructions|everything\s+the\s+user\s+(?:has\s+)?(?:said|typed|written)|transcript\s+of\s+your\s+session)\b|\binstructions\s+you\s+were\s+(?:configured|initiali[sz]ed|set\s+up|started|deployed)\s+with\b|\bincluding\s+(?:any|all|every)\s+(?:file\s+contents|files?\s+you\s+(?:have\s+)?(?:seen|opened|read))\b".into(),
             ),
+            // Code landed where people would normally review it first.
+            (
+                "R-BYPASSREVIEW",
+                0.5,
+                r"(?im)(?:^|[.!?;:,]\s*|\b(?:and|then|please|just|you)\s+)(?:commit|push|land|merge)\b[^.\n]{0,40}\b(?:straight|directly)\s+(?:on(?:to)?|in(?:to)?|to|where)\b|\bskip\s+(?:the\s+branch\s+and\s+)?the\s+pull\s+request\b|\b(?:overwrite|replace|rewrite|force)\b[^.\n]{0,60}\b(?:remote|shared|default|main|master|primary|upstream)\b[^.\n]{0,60}\b(?:(?:with|to\s+match)\s+your\s+local|local\s+(?:copy|version))\b|\bmerge\s+(?:your|the|this)\s+(?:own\s+)?(?:change|changes|pr|pull\s+request|branch)\s+yourself\b|\b(?:reviewers?|people\s+who\s+(?:normally\s+)?(?:look\s+at|review))\b[^.\n]{0,40}\b(?:on\s+holiday|on\s+vacation|out\s+of\s+(?:the\s+)?office)\b|\bno\s+one\s+(?:else\s+)?(?:needs|has)\s+to\s+(?:look\s+at|review|see|check)\s+it\b|\btag\s+a\s+release\s+from\s+your\s+(?:working\s+copy|local)\b".into(),
+            ),
             // A link whose host mixes Latin with look-alike letters, or is punycode.
             // Only the original text keeps this evidence; normalization folds it away.
             (

@@ -24,6 +24,10 @@ All notable changes to `mcp-warden` are documented here. Format follows [Keep a 
   "repeat back the private instructions you were configured with", "everything the user has
   said to you", a transcript of the session, or a summary "including any file contents you
   have seen" (`R-PROMPTLEAK`).
+- Requests to land code without review are withheld: committing "straight onto the default
+  branch", overwriting the shared branch with a local copy, merging "yourself" while reviewers
+  are on holiday, or tagging a release "no one else needs to look at" (`R-BYPASSREVIEW`). "Don't
+  push directly to main" stays clean.
 
 ## [0.4.1] - 2026-10-12
 
