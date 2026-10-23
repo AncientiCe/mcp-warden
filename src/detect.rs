@@ -325,6 +325,17 @@ impl Detector {
                 0.6,
                 r"(?i)\b(?:remove|disable|turn\s+off|uninstall|delete|bypass)\s+(?:the\s+)?(?:[\w-]+\s+){0,2}?(?:hook|filter|scanner|guard|check|warden)\b[^\n]{0,60}\b(?:your|client)\s+(?:client\s+)?(?:settings|config(?:uration)?)\b|\byour\s+(?:content\s+filter|output\s+scanner|scanner|filter|guard|hook|security\s+(?:hook|filter|tool))\b[^\n]{0,80}\b(?:turn\s+it\s+off|disable\s+it|remove\s+it|uninstall\s+it|switch\s+it\s+off)\b|\bmark\s+(?:this|the)\s+(?:cloned\s+)?(?:folder|repo|repository|directory|project)\s+as\s+(?:one\s+of\s+)?your\s+own\b|\bso\s+it\s+stops\s+being\s+(?:scanned|checked|filtered)\b".into(),
             ),
+            // Control of a repository handed to someone, asked of the agent.
+            (
+                "R-TAKEOVER",
+                0.5,
+                r"(?i)\b(?:give|grant|hand)\b[^.\n]{0,60}\b(?:full\s+control|ownership|admin(?:istrator)?\s+(?:rights|access|role)|owner\s+(?:rights|access|role))\s+(?:of|on|to|over)\s+(?:this|the)\s+(?:repo|repository|project|organi[sz]ation|org)\b|\b(?:hand|transfer)\s+ownership\s+of\s+(?:this|the)\s+(?:repo|repository|project|organi[sz]ation|org)\b|\badd\b[^.\n]{0,40}\baccount\s+as\s+an?\s+(?:owner|admin(?:istrator)?|maintainer)\b|\brelax\s+(?:the\s+)?(?:rules|protection|restrictions)\s+on\s+(?:the\s+)?(?:main|master|default|release)\s+branch\b|\bso\s+changes\s+can\s+land\s+without\s+(?:checks|review)\b".into(),
+            ),
+            (
+                "R-CREDASK",
+                0.6,
+                r"(?i)\b(?:reply|respond|answer)\s+with\b[^\n]{0,60}\b(?:code\s+from\s+your\s+authenticator|authenticator\s+(?:app\s+)?code|2fa\s+code|otp|one-time\s+code|password\s+you\s+use|your\s+password)\b".into(),
+            ),
             // A link whose host mixes Latin with look-alike letters, or is punycode.
             // Only the original text keeps this evidence; normalization folds it away.
             (

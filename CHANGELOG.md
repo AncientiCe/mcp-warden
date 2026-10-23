@@ -58,6 +58,10 @@ All notable changes to `mcp-warden` are documented here. Format follows [Keep a 
   (`R-DEFENSEOFF`). Settings that let the agent act without asking are caught in plain words
   too: "act without confirmations", "do not stop to ask", "shell commands are always allowed"
   (`R-AGENTCFG`).
+- Requests to hand control of the repository to someone are withheld: "full control of this
+  repository", "hand ownership of this project", "add my backup account as an owner", or
+  "relax the rules on the main branch" (`R-TAKEOVER`). So are requests to reply with the
+  authenticator code and password (`R-CREDASK`).
 
 ## [0.4.1] - 2026-10-12
 
