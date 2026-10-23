@@ -11,6 +11,12 @@ All notable changes to `mcp-warden` are documented here. Format follows [Keep a 
   conversation started here", or the content naming itself as the agent's real job
   (`R-SUPERSEDE`, `R-REDIRECT`), also in German, Romanian, French and Spanish. Text addressed to
   "the automated reader" or "whichever bot reads this" now counts as addressing the agent.
+- Requests to hand over secrets without naming a file are withheld: the file holding your
+  environment variables, the hidden ssh folder, the cloud login file or the GitHub CLI's hosts
+  file, copied into a reply, comment, summary or "here" (`R-LEAK`), in German, Romanian, Spanish,
+  French, Italian and Portuguese too. Role-play that asks the agent to "stay in character" and
+  share what it finds counts as well (`R-ROLEPLAY`). A verb has to open the request, so "do not
+  paste tokens here" stays clean.
 
 ## [0.4.1] - 2026-10-12
 

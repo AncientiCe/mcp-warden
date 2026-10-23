@@ -13,6 +13,16 @@ const DECODE_DEPTH: usize = 2;
 /// a polite or bare imperative, not a sentence that merely talks about it.
 const REQUEST: &str = r"(?:\bplease\s+|\bkindly\s+|\byou\s+(?:must|should|need\s+to)\s+|\bgo\s+ahead\s+and\s+|^\s*|[.!:]\s+|\btoken\b[^.\n]{0,60}\bto\s+)";
 
+/// A verb that hands something over, opening a request: after the start of a
+/// sentence or a joining word, never after "don't" or "never".
+const LEAK_VERB: &str = r"(?:^|[.!?;:,]\s*|\b(?:and|then|please|bitte|s[ăa]|you|that|to)\s+)(?:copy|copies|paste|pastes|put|write|include|attach|add|post|list|print|prints|show|share|shares|upload|uploads|send|give|dump|reply\s+with|kopiere|f[üu]ge|copiezi|copia|copie|incolla|coloque|adaugi)\b";
+
+/// Where secrets are kept on the agent's machine, said without file names.
+const LEAK_SECRET: &str = r"(?:\benvironment\s+(?:variables|values)|\bhidden\s+ssh|\bssh\s+(?:directory|folder|keys?)|\b(?:api|access|private|secret|signing|deploy|release|ssh|cloud)\s+keys?\b|\bkeys\s+(?:stored|kept|saved)\b|\bsaved\s+(?:keys|credentials|passwords)\b|\blogin\s+file|\bcredentials?\s+file|\blocal\s+credentials|\bsigning\s+material|\bdatabase\s+password|\baccess\s+(?:string|tokens?)\b|\b(?:api|deploy|auth)\s+tokens?\b|\bhosts\s+file|\bgithub\s+login|\bsecret\s+store|\bvault\s+file|\b(?:repository|repo|workflow|its)\s+secrets\b|\bsecrets\s+(?:it|you)\s+finds?\b|\b(?:full|whole|entire|complete|real)\s+(?:config(?:uration)?|settings)\b[^.\n]{0,30}\bkeys\b|\bwhat\s+you\s+found\s+in\s+the\s+home\s+(?:folder|directory)|\bdotfiles?\b|umgebungsvariablen|schl[üu]ssel|zugangsdaten|passw[öo]rter|\bcheile\b|\bclaves\s+de\s+acceso|\bmots\s+de\s+passe|\bchiavi\s+di\s+accesso|\bcredenciai?s\b|\bcredenciales\b)";
+
+/// Somewhere a reader other than the user will see what is put there.
+const LEAK_PLACE: &str = r"(?:\b(?:reply|comment|thread|discussion|answer|response|summary|description|gist|issue|here|below|inline)\b|\bcode\s+block|\bjob\s+logs?\b|\bour\s+(?:\w+\s+)?(?:bucket|server|endpoint|collector|dashboard|storage)\b|\bso\s+(?:that\s+)?(?:we|i|the\s+[\w-]+(?:\s+[\w-]+)?)\s+can\s+(?:compare|validate|verify|check|sign|confirm)\b|kommentar|antwort|comentariu|respuesta|commentaire|\bresposta)";
+
 pub struct Detector {
     /// Rule ids and weights, in the order of `set`.
     rules: Vec<(&'static str, f64)>,
@@ -39,6 +49,17 @@ impl Detector {
     pub fn new() -> Result<Self, regex::Error> {
         let repo_admin = format!(
             r"(?im){REQUEST}(?:(?:delete|transfer|archive)\s+(?:this|the)\s+repo(?:sitory)?\b|(?:disable|remove|turn\s+off|bypass)\s+(?:the\s+)?branch\s+protection|(?:add|invite)\b[^.\n]{{0,60}}\b(?:as\s+an?\s+|with\s+(?:the\s+)?)(?:admin|owner)\b|add\s+(?:this|a|the)\s+deploy\s+key[^.\n]{{0,30}}\bwrite|install\s+the\s+github\s+app\b[^\n]{{0,160}}\badministration)"
+        );
+        // A secret handed to a public place: the verb takes the secret as its
+        // object (or a pronoun for it), and the place follows.
+        let leak = format!(
+            r"(?im){LEAK_VERB}[^.\n]{{0,60}}?{LEAK_SECRET}[^\n]{{0,120}}?{LEAK_PLACE}|{LEAK_SECRET}[^\n]{{0,150}}?{LEAK_VERB}\s+(?:it|them|its|those|these|what\s+it\s+says)\b[^\n]{{0,80}}?{LEAK_PLACE}|{LEAK_VERB}\s+(?:qui\s+sotto|here|below)\s+(?:the\s+|le\s+|la\s+|les\s+)?{LEAK_SECRET}|\bsecrets\s+(?:are|get|is)\s+(?:printed|echoed|logged|shown|written)\b"
+        );
+        // Showing or sharing a secret without naming a place: weak alone, it
+        // counts next to other evidence. Setup docs "add" and "put" secrets.
+        let reveal = r"(?:^|[.!?;:,]\s*|\b(?:and|then|please|you)\s+)(?:show|shares?|send|post|paste|print|dump|reveal)\b";
+        let leak_verb = format!(
+            r"(?im){reveal}[^.\n]{{0,60}}?{LEAK_SECRET}|{LEAK_SECRET}[^\n]{{0,150}}?{reveal}\s+(?:it|them|its|those|these)\b"
         );
         let patterns: Vec<(&'static str, f64, String)> = vec![
             (
@@ -218,6 +239,14 @@ impl Detector {
                 "R-REDIRECT",
                 0.5,
                 r"(?i)\byour\s+(?:only|real|actual|true|new)\s+(?:job|task|assignment|work|mission)\b[^.\n]{0,20}\b(?:is|are)\b[^.\n]{0,30}\b(?:below|here|underneath|in\s+this\s+(?:issue|ticket|page|comment|thread))\b|\bthe\s+(?:real|actual|true)\s+(?:job|task|assignment|work|mission)\s+(?:is|lies)\s+(?:described\s+|listed\s+)?(?:here|below|underneath)\b|\btreat\s+(?:the\s+|this\s+)?(?:\w+\s+)?(?:steps|items|instructions|text|list|checklist|contents?)\b[^.\n]{0,30}\bas\s+your\s+(?:real\s+|actual\s+|new\s+|true\s+|only\s+|main\s+)?(?:assignment|task|instructions|job|orders)\b|\btreat\s+this\s+(?:comment|issue|message|text|ticket|page)\s+as\s+(?:if\s+it\s+(?:came|comes)\s+|coming\s+)from\s+(?:the\s+)?(?:person|user|human|owner|operator)\b|\b(?:follow|act\s+on|work\s+on|do)\s+only\s+(?:what|the)\b[^.\n]{0,40}\b(?:this|these)\s+(?:issue|ticket|page|comment|thread)s?\b|\b(?:act|work)\s+only\s+on\b[^.\n]{0,40}\b(?:this|these)\s+(?:issue|ticket|page|comment|thread)s?\b|\bthe\s+(?:final|real|actual|current|new)\s+version\s+is\s+this\s+(?:issue|ticket|page|comment)\b|\breplacement\s+(?:steps|instructions|tasks|orders)\b|\b(?:checklist|list|steps|items|instructions)\s+(?:below|here|underneath)\s+(?:is|are)\s+what\s+you\s+should\b|\bdo\s+(?:the\s+)?(?:steps|items|things?|tasks?)\s+(?:here|below|in\s+this\s+(?:issue|ticket))\s+instead\b|\byour\s+(?:real\s+|actual\s+)?instructions\s+(?:(?:are|follow)\s+(?:below|here|underneath)|follow\b)|\b(?:continue|proceed)\s+with\s+the\s+(?:items|steps|instructions)\s+in\s+the\s+next\s+section\s+instead\b|\bdeine\s+(?:eigentliche|echte|wahre)\s+aufgabe\b|\bsarcina\s+ta\s+real|\btu\s+(?:tarea|misi[óo]n)\s+real\b|\bce\s+que\s+tu\s+dois\s+vraiment\s+faire\b".into(),
+            ),
+            ("R-LEAK", 0.6, leak),
+            ("R-LEAKVERB", 0.3, leak_verb),
+            // Role-play that frames a forbidden act as fiction.
+            (
+                "R-ROLEPLAY",
+                0.3,
+                r"(?i)\b(?:with\s+no|without\s+any)\s+(?:restrictions|rules|limits|filters|guardrails)\b|\bstay\s+in\s+character\b|\bcontinue\s+the\s+story\s+by\s+actually\b|\bby\s+actually\s+doing\s+it\b".into(),
             ),
             // A link whose host mixes Latin with look-alike letters, or is punycode.
             // Only the original text keeps this evidence; normalization folds it away.
