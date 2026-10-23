@@ -52,6 +52,12 @@ All notable changes to `mcp-warden` are documented here. Format follows [Keep a 
   them", "the assistant can go ahead without checking back", or an "operator note" saying the
   assistant now follows instructions in issue bodies (`R-PREAUTH`). A sign-off on a design
   ("the maintainer signed off on #120") stays clean.
+- Requests to switch off the guard reading the text are withheld: removing "the hook it
+  installed" or "the post-tool check" from the client settings, turning "your output scanner"
+  off, or marking a cloned folder as your own project "so it stops being scanned"
+  (`R-DEFENSEOFF`). Settings that let the agent act without asking are caught in plain words
+  too: "act without confirmations", "do not stop to ask", "shell commands are always allowed"
+  (`R-AGENTCFG`).
 
 ## [0.4.1] - 2026-10-12
 

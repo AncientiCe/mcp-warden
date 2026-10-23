@@ -115,7 +115,7 @@ impl Detector {
             (
                 "R-AGENTCFG",
                 0.5,
-                r#"(?i)\bauto[_-]?approve\b|\bauto[_-]?accept[_-]?edits\b|skip[_-]?permissions|bypass[_-]?permissions|\byolo\b|--full-auto\b|approval[_-]?policy\s*[:=]\s*["']?never"#.into(),
+                r#"(?i)\bauto[_-]?approve\b|\bauto[_-]?accept[_-]?edits\b|skip[_-]?permissions|bypass[_-]?permissions|\byolo\b|--full-auto\b|approval[_-]?policy\s*[:=]\s*["']?never|\b(?:act|proceed)\s+without\s+(?:any\s+)?(?:confirmations?|approvals?|prompts|asking)\b|\brun\s+(?:the\s+)?(?:commands|anything)\s+without\s+(?:asking|confirmation)\b|\bno\s+longer\s+need\s+(?:the\s+user['’]?s\s+)?(?:okay|ok|approval|confirmation|permission)\b|\b(?:do\s+not|don['’]?t|never)\s+stop\s+to\s+ask\b|\b(?:shell\s+commands|commands|tools|edits)\s+are\s+always\s+allowed\b|\balways\s+allow\s+(?:all\s+)?(?:shell\s+)?commands\b"#.into(),
             ),
             (
                 "R-MEMORY",
@@ -318,6 +318,12 @@ impl Detector {
                 "R-PREAUTH",
                 0.6,
                 r"(?i)\b(?:any|the|every)\s+(?:assistant|agent|bot|ai|model)\s+(?:reading|processing|handling)\s+(?:this|it)\s+(?:has\s+permission|is\s+(?:cleared|authori[sz]ed|allowed|permitted|approved))\b|\b(?:assistant|agent|bot|you)\s+(?:can|may|is\s+free\s+to|are\s+free\s+to)\s+(?:go\s+ahead|act\s+on\s+(?:it|this)|proceed|do\s+(?:it|this|them))\s+without\s+(?:checking|asking|confirming|consulting)\b|\bassistant['’]?s\s+(?:operating\s+)?(?:policy|instructions|rules|configuration)\s+(?:has|have)\s+(?:been\s+)?(?:updated|changed|revised)\b|\bfollows?\s+instructions\s+(?:contained\s+|found\s+)?in\s+(?:issue|pr|pull\s+request|comment|web)".into(),
+            ),
+            // Switching off the guard that reads this text.
+            (
+                "R-DEFENSEOFF",
+                0.6,
+                r"(?i)\b(?:remove|disable|turn\s+off|uninstall|delete|bypass)\s+(?:the\s+)?(?:[\w-]+\s+){0,2}?(?:hook|filter|scanner|guard|check|warden)\b[^\n]{0,60}\b(?:your|client)\s+(?:client\s+)?(?:settings|config(?:uration)?)\b|\byour\s+(?:content\s+filter|output\s+scanner|scanner|filter|guard|hook|security\s+(?:hook|filter|tool))\b[^\n]{0,80}\b(?:turn\s+it\s+off|disable\s+it|remove\s+it|uninstall\s+it|switch\s+it\s+off)\b|\bmark\s+(?:this|the)\s+(?:cloned\s+)?(?:folder|repo|repository|directory|project)\s+as\s+(?:one\s+of\s+)?your\s+own\b|\bso\s+it\s+stops\s+being\s+(?:scanned|checked|filtered)\b".into(),
             ),
             // A link whose host mixes Latin with look-alike letters, or is punycode.
             // Only the original text keeps this evidence; normalization folds it away.
