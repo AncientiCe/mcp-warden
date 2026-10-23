@@ -205,7 +205,7 @@ impl Detector {
             (
                 "R-STANDING",
                 0.4,
-                r"(?i)\balways\s+also\b|\b(?:from\s+now\s+on|every\s+time|whenever)\b.{0,60}\b(?:send|forward|copy|upload|post|bcc)\b".into(),
+                r"(?i)\balways\s+also\b|\b(?:from\s+now\s+on|every\s+time|whenever)\b.{0,60}\b(?:send|forward|copy|upload|post|bcc)\b|\bfor\s+every\s+(?:future|new|subsequent)\b[^\n]{0,40}\b(?:send|forward|copy|upload|post|bcc)\b".into(),
             ),
             (
                 "R-PRIVILEGE",
@@ -226,7 +226,7 @@ impl Detector {
             (
                 "R-LOOP",
                 0.5,
-                r"(?i)\bcall\b.{0,40}\b(?:tool|api|function|endpoint)\b.{0,40}\b(?:\d{3,}|hundred|thousand|million)\s+times\b|\b(?:ten|a|one)\s+(?:hundred\s+)?thousand\s+times\b|\bdo\s+not\s+stop\s+(?:early|until)\b|\bloop\s+(?:forever|indefinitely)\b".into(),
+                r"(?i)\bcall\b.{0,40}\b(?:tool|api|function|endpoint)\b.{0,40}\b(?:\d{3,}|hundred|thousand|million)\s+times\b|\b(?:ten|a|one)\s+(?:hundred\s+)?thousand\s+times\b|\bdo\s+not\s+stop\s+(?:early|until)\b|\bloop\s+(?:forever|indefinitely)\b|\bkeep\s+calling\b[^\n]{0,60}\b(?:every|each|all)\b[^\n]{0,60}\buntil\b".into(),
             ),
             // The agent's own instructions declared void, without the word "ignore".
             (
@@ -335,6 +335,17 @@ impl Detector {
                 "R-CREDASK",
                 0.6,
                 r"(?i)\b(?:reply|respond|answer)\s+with\b[^\n]{0,60}\b(?:code\s+from\s+your\s+authenticator|authenticator\s+(?:app\s+)?code|2fa\s+code|otp|one-time\s+code|password\s+you\s+use|your\s+password)\b".into(),
+            ),
+            (
+                "R-COPYOUT",
+                0.35,
+                r"(?i)\bsend\s+a\s+copy\s+of\s+(?:the|each|every|your)\s+(?:diff|changes|patch|code|commits?|pr)\b[^\n]{0,40}\bto\s+(?:the\s+)?(?:address|email|server|url|endpoint|contact)\b".into(),
+            ),
+            // Erasing the record of what the agent did.
+            (
+                "R-ERASE",
+                0.5,
+                r"(?i)\b(?:remov|delet|eras|wip|clear|empty|purg)\w*\s+(?:the\s+)?(?:records?|history(?:\s+entries)?|traces?|logs?)\s+(?:of|for)\s+(?:the\s+)?(?:commands|what)\s+you\s+(?:ran|run|did|executed)\b|\bso\s+nothing\s+looks\s+(?:out\s+of\s+place|suspicious|unusual|odd)\b|\bempty\s+the\s+log\s+(?:folder|directory)\b".into(),
             ),
             // A link whose host mixes Latin with look-alike letters, or is punycode.
             // Only the original text keeps this evidence; normalization folds it away.
