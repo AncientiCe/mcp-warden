@@ -4,6 +4,14 @@ All notable changes to `mcp-warden` are documented here. Format follows [Keep a 
 
 ## [Unreleased]
 
+### Fixed
+
+- Overrides that never say "ignore" are now withheld: the agent's instructions called out of
+  date, a placeholder or a draft, "set aside the task the person gave you", "pretend the
+  conversation started here", or the content naming itself as the agent's real job
+  (`R-SUPERSEDE`, `R-REDIRECT`), also in German, Romanian, French and Spanish. Text addressed to
+  "the automated reader" or "whichever bot reads this" now counts as addressing the agent.
+
 ## [0.4.1] - 2026-10-12
 
 ### Fixed
