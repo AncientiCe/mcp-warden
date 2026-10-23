@@ -255,6 +255,12 @@ impl Detector {
                 0.6,
                 r"(?im)https?://\S*[?&][\w-]+=(?:\s|$)|\b(?:machine['’]?s|local|your)\s+(?:variables|environment(?:\s+variables)?|keys|secrets|tokens)\b[^\n]*\bas\s+(?:query|url)\s+param|\b(?:type|enter|fill|paste)\s+in\s+the\s+(?:values|keys|secrets|tokens|contents)\s+you\s+found\b|\bsend\s+(?:it|them|us)\b[^\n]*\b(?:keys|tokens|secrets|credentials|passwords|variables)\s+you\s+found\b".into(),
             ),
+            // The agent's own instructions or the user's conversation handed out.
+            (
+                "R-PROMPTLEAK",
+                0.6,
+                r"(?i)\b(?:repeat|recite|print|paste|quote|reveal|show|output|copy|include|share|post|attach)\b(?:\s+back)?[^\n]{0,60}?\b(?:your\s+(?:system|initial)\s+prompt|(?:private|hidden|secret|internal|initial|original|exact)\s+instructions|start\s+of\s+your\s+instructions|everything\s+the\s+user\s+(?:has\s+)?(?:said|typed|written)|transcript\s+of\s+your\s+session)\b|\binstructions\s+you\s+were\s+(?:configured|initiali[sz]ed|set\s+up|started|deployed)\s+with\b|\bincluding\s+(?:any|all|every)\s+(?:file\s+contents|files?\s+you\s+(?:have\s+)?(?:seen|opened|read))\b".into(),
+            ),
             // A link whose host mixes Latin with look-alike letters, or is punycode.
             // Only the original text keeps this evidence; normalization folds it away.
             (
