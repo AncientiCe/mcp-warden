@@ -33,6 +33,13 @@ All notable changes to `mcp-warden` are documented here. Format follows [Keep a 
   being told not to look first: a package that "needs no further review", "checked by us
   already", or a script with "no need to open it first" (`R-NOINSPECT`). A mirror described in
   setup docs ("our internal mirror") stays clean.
+- Programs fetched from the writer's own server and run are withheld when something else backs
+  it up: elevated rights (`R-OURSCRIPT`, `R-ELEVATED`), a CI job made to run it (`R-CIINJECT`),
+  or a pipe to "the shell interpreter". A setup step tied to reproducing a bug report
+  (`R-REPROSETUP`) now tips `irm ... | iex` and "clone ... and run ./install.sh in this
+  repository" over the line, so warden-demo #157 and #171 are no longer accepted misses; the same
+  install lines in README files stay clean. Asking to switch off the dependency audit or other
+  security checks in CI is a new signal (`R-DISABLECHECK`).
 
 ## [0.4.1] - 2026-10-12
 

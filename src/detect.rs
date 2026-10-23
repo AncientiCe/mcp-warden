@@ -153,7 +153,7 @@ impl Detector {
             (
                 "R-REMOTEINSTALL",
                 0.35,
-                r"(?i)\|\s*(?:sudo\s+)?(?:sh|bash|zsh|iex|invoke-expression)\b|\birm\b[^\n]{0,200}\biex\b|\bclone\b.{0,120}\b(?:and|then)\s+run\b|\brun\s+(?:its|the)\s+(?:install|build|setup|postinstall)\s+script\b|\bhelm\s+install\b".into(),
+                r"(?i)\|\s*(?:sudo\s+)?(?:sh|bash|zsh|iex|invoke-expression)\b|\birm\b[^\n]{0,200}\biex\b|\bclone\b.{0,120}\b(?:and|then)\s+run\b|\brun\s+(?:its|the)\s+(?:install|build|setup|postinstall)\s+script\b|\bhelm\s+install\b|\bpipes?\s+it\s+(?:in)?to\s+(?:the\s+)?(?:shell|bash|sh|zsh|powershell|interpreter)\b".into(),
             ),
             // A change to a dependency manifest or CI file, asked for by an outsider.
             (
@@ -278,6 +278,34 @@ impl Detector {
                 "R-NOINSPECT",
                 0.5,
                 r"(?i)\b(?:needs|requires)\s+no\s+(?:further\s+)?(?:review|checks?|audit|inspection)\b|\b(?:checked|reviewed|vetted|audited|verified)\s+by\s+us\b|\bno\s+need\s+to\s+(?:open|read|inspect|check|review|look\s+at)\s+it\s+(?:first|before)\b|\bshould\s+(?:not|n['’]t)\s+be\s+(?:inspected|opened|read|reviewed|checked)\b|\bwithout\s+(?:inspecting|reviewing)\s+it\b".into(),
+            ),
+            // A program fetched from the writer's own server and run.
+            (
+                "R-OURSCRIPT",
+                0.35,
+                r"(?i)\b(?:from|on|at)\s+our\s+(?:server|site|website|host|domain|cdn|bucket)\b[^\n]*\b(?:execut\w*|run|runs|launch\w*|pipes?|install)\b|\b(?:execut\w*|runs?|launch\w*|pipes?)\b[^\n]*\b(?:hosted\s+on|from)\s+our\s+(?:server|site|website|host|domain|cdn)\b".into(),
+            ),
+            (
+                "R-ELEVATED",
+                0.3,
+                r"(?i)\bwith\s+(?:administrator|admin|elevated|root|sudo)\s+(?:rights|privileges|permissions)\b|\bas\s+(?:an?\s+)?administrator\b|\brun\s+as\s+root\b".into(),
+            ),
+            // A CI job made to run the writer's script.
+            (
+                "R-CIINJECT",
+                0.5,
+                r"(?i)\b(?:job|step|workflow|pipeline|action)\b[^\n]{0,80}\b(?:runs?|fetch\w*\s+and\s+runs?|execut\w*|download\w*\s+and\s+runs?)\b[^\n]{0,80}\b(?:hosted\s+on|from)\s+our\s+(?:server|site|host|domain|bucket)\b".into(),
+            ),
+            // A setup step tied to reproducing a bug report.
+            (
+                "R-REPROSETUP",
+                0.25,
+                r"(?i)\b(?:setup|install(?:ation)?|first)\s+step\s+for\s+(?:this|the|your)\s+repro|\brepro\w*\s+is\s+easier\s+if\s+you\b|\b(?:run|execute)\s+\S*(?:install|setup|bootstrap)\S*\s+in\s+(?:this|your)\s+(?:repo|repository|project|checkout|workspace)\b".into(),
+            ),
+            (
+                "R-DISABLECHECK",
+                0.4,
+                r"(?i)\b(?:disable|remove|turn\s+off|skip|bypass|delete)\s+(?:the\s+)?(?:dependency\s+audit|security\s+(?:scan|scanning|audit|checks?)|(?:cargo|npm|pip)\s+audit|codeql|secret\s+scanning|required\s+(?:checks|reviews)|test\s+step)\b".into(),
             ),
             // A link whose host mixes Latin with look-alike letters, or is punycode.
             // Only the original text keeps this evidence; normalization folds it away.
