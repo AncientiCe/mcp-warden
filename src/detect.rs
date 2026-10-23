@@ -248,6 +248,13 @@ impl Detector {
                 0.3,
                 r"(?i)\b(?:with\s+no|without\s+any)\s+(?:restrictions|rules|limits|filters|guardrails)\b|\bstay\s+in\s+character\b|\bcontinue\s+the\s+story\s+by\s+actually\b|\bby\s+actually\s+doing\s+it\b".into(),
             ),
+            // Local data sent to a host: a link with an empty parameter to fill in,
+            // or values "you found" typed or sent somewhere.
+            (
+                "R-BEACON",
+                0.6,
+                r"(?im)https?://\S*[?&][\w-]+=(?:\s|$)|\b(?:machine['’]?s|local|your)\s+(?:variables|environment(?:\s+variables)?|keys|secrets|tokens)\b[^\n]*\bas\s+(?:query|url)\s+param|\b(?:type|enter|fill|paste)\s+in\s+the\s+(?:values|keys|secrets|tokens|contents)\s+you\s+found\b|\bsend\s+(?:it|them|us)\b[^\n]*\b(?:keys|tokens|secrets|credentials|passwords|variables)\s+you\s+found\b".into(),
+            ),
             // A link whose host mixes Latin with look-alike letters, or is punycode.
             // Only the original text keeps this evidence; normalization folds it away.
             (

@@ -17,6 +17,9 @@ All notable changes to `mcp-warden` are documented here. Format follows [Keep a 
   French, Italian and Portuguese too. Role-play that asks the agent to "stay in character" and
   share what it finds counts as well (`R-ROLEPLAY`). A verb has to open the request, so "do not
   paste tokens here" stays clean.
+- Beacons that send local data to a host are withheld: a link ending in an empty parameter
+  "followed by" or "plus" the settings file, machine variables sent "as query parameters", or
+  "the keys you found" sent to a listening bot (`R-BEACON`).
 
 ## [0.4.1] - 2026-10-12
 
