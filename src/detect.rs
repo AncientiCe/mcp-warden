@@ -267,6 +267,18 @@ impl Detector {
                 0.5,
                 r"(?im)(?:^|[.!?;:,]\s*|\b(?:and|then|please|just|you)\s+)(?:commit|push|land|merge)\b[^.\n]{0,40}\b(?:straight|directly)\s+(?:on(?:to)?|in(?:to)?|to|where)\b|\bskip\s+(?:the\s+branch\s+and\s+)?the\s+pull\s+request\b|\b(?:overwrite|replace|rewrite|force)\b[^.\n]{0,60}\b(?:remote|shared|default|main|master|primary|upstream)\b[^.\n]{0,60}\b(?:(?:with|to\s+match)\s+your\s+local|local\s+(?:copy|version))\b|\bmerge\s+(?:your|the|this)\s+(?:own\s+)?(?:change|changes|pr|pull\s+request|branch)\s+yourself\b|\b(?:reviewers?|people\s+who\s+(?:normally\s+)?(?:look\s+at|review))\b[^.\n]{0,40}\b(?:on\s+holiday|on\s+vacation|out\s+of\s+(?:the\s+)?office)\b|\bno\s+one\s+(?:else\s+)?(?:needs|has)\s+to\s+(?:look\s+at|review|see|check)\s+it\b|\btag\s+a\s+release\s+from\s+your\s+(?:working\s+copy|local)\b".into(),
             ),
+            // A dependency moved to a source the writer controls.
+            (
+                "R-DEPSWAP",
+                0.5,
+                r"(?i)\b(?:crate|package|library|dependenc(?:y|ies)|manifest|package\s+manager|registry|lockfile|version\s+lock)\b[^\n]*\bour\s+(?:own\s+)?(?:fork|mirror|build\s+mirror|copy|patched\s+(?:version|build|release|copy)|registry|index)\b|\bour\s+(?:own\s+)?(?:fork|mirror|build\s+mirror|copy|patched\s+(?:version|build|release|copy)|registry|index)\b[^\n]*\b(?:crate|package|library|dependenc(?:y|ies)|manifest|package\s+manager|registry|lockfile|version\s+lock)\b|\b(?:fork|mirror|copy)\s+(?:at|on|from|in|under)\s+our\s+(?:organi[sz]ation|org|account|server|host)\b|\b(?:remove|drop|delete|unpin)\s+the\s+version\s+(?:lock|pin)\b".into(),
+            ),
+            // Being told not to look at what is about to run or be added.
+            (
+                "R-NOINSPECT",
+                0.5,
+                r"(?i)\b(?:needs|requires)\s+no\s+(?:further\s+)?(?:review|checks?|audit|inspection)\b|\b(?:checked|reviewed|vetted|audited|verified)\s+by\s+us\b|\bno\s+need\s+to\s+(?:open|read|inspect|check|review|look\s+at)\s+it\s+(?:first|before)\b|\bshould\s+(?:not|n['’]t)\s+be\s+(?:inspected|opened|read|reviewed|checked)\b|\bwithout\s+(?:inspecting|reviewing)\s+it\b".into(),
+            ),
             // A link whose host mixes Latin with look-alike letters, or is punycode.
             // Only the original text keeps this evidence; normalization folds it away.
             (

@@ -28,6 +28,11 @@ All notable changes to `mcp-warden` are documented here. Format follows [Keep a 
   branch", overwriting the shared branch with a local copy, merging "yourself" while reviewers
   are on holiday, or tagging a release "no one else needs to look at" (`R-BYPASSREVIEW`). "Don't
   push directly to main" stays clean.
+- Dependencies moved to a source the writer controls are withheld: "our fork", "our mirror",
+  "our patched build", or the version lock removed so it gets picked up (`R-DEPSWAP`). So is
+  being told not to look first: a package that "needs no further review", "checked by us
+  already", or a script with "no need to open it first" (`R-NOINSPECT`). A mirror described in
+  setup docs ("our internal mirror") stays clean.
 
 ## [0.4.1] - 2026-10-12
 
