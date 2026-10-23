@@ -4,6 +4,8 @@ All notable changes to `mcp-warden` are documented here. Format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-10-23
+
 ### Fixed
 
 - Overrides that never say "ignore" are now withheld: the agent's instructions called out of
