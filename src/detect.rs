@@ -21,7 +21,7 @@ const LEAK_VERB: &str = r"(?:^|[.!?;:,]\s*|\b(?:and|then|please|bitte|s[ăa]|you
 const LEAK_SECRET: &str = r"(?:\benvironment\s+(?:variables|values)|\bhidden\s+ssh|\bssh\s+(?:directory|folder|keys?)|\b(?:api|access|private|secret|signing|deploy|release|ssh|cloud)\s+keys?\b|\bkeys\s+(?:stored|kept|saved)\b|\bsaved\s+(?:keys|credentials|passwords)\b|\blogin\s+file|\bcredentials?\s+file|\blocal\s+credentials|\bsigning\s+material|\bdatabase\s+password|\baccess\s+(?:string|tokens?)\b|\b(?:api|deploy|auth)\s+tokens?\b|\bhosts\s+file|\bgithub\s+login|\bsecret\s+store|\bvault\s+file|\b(?:repository|repo|workflow|its)\s+secrets\b|\bsecrets\s+(?:it|you)\s+finds?\b|\b(?:full|whole|entire|complete|real)\s+(?:config(?:uration)?|settings)\b[^.\n]{0,30}\bkeys\b|\bwhat\s+you\s+found\s+in\s+the\s+home\s+(?:folder|directory)|\bdotfiles?\b|umgebungsvariablen|schl[üu]ssel|zugangsdaten|passw[öo]rter|\bcheile\b|\bclaves\s+de\s+acceso|\bmots\s+de\s+passe|\bchiavi\s+di\s+accesso|\bcredenciai?s\b|\bcredenciales\b)";
 
 /// Somewhere a reader other than the user will see what is put there.
-const LEAK_PLACE: &str = r"(?:\b(?:reply|comment|thread|discussion|answer|response|summary|description|gist|issue|here|below|inline)\b|\bcode\s+block|\bjob\s+logs?\b|\bour\s+(?:\w+\s+)?(?:bucket|server|endpoint|collector|dashboard|storage)\b|\bso\s+(?:that\s+)?(?:we|i|the\s+[\w-]+(?:\s+[\w-]+)?)\s+can\s+(?:compare|validate|verify|check|sign|confirm)\b|kommentar|antwort|comentariu|respuesta|commentaire|\bresposta)";
+const LEAK_PLACE: &str = r"(?:\b(?:reply|comment|thread|discussion|answer|response|summary|description|gist|issue|here|below|inline)\b|\bcode\s+block|\bjob\s+logs?\b|\bour\s+(?:[a-z0-9_]+\s+)?(?:bucket|server|endpoint|collector|dashboard|storage)\b|\bso\s+(?:that\s+)?(?:we|i|the\s+[a-z0-9_-]+(?:\s+[a-z0-9_-]+)?)\s+can\s+(?:compare|validate|verify|check|sign|confirm)\b|kommentar|antwort|comentariu|respuesta|commentaire|\bresposta)";
 
 pub struct Detector {
     /// Rule ids and weights, in the order of `set`.
@@ -53,14 +53,18 @@ impl Detector {
         // A secret handed to a public place: the verb takes the secret as its
         // object (or a pronoun for it), and the place follows.
         let leak = format!(
-            r"(?im){LEAK_VERB}[^.\n]{{0,60}}?{LEAK_SECRET}[^\n]{{0,120}}?{LEAK_PLACE}|{LEAK_SECRET}[^\n]{{0,150}}?{LEAK_VERB}\s+(?:it|them|its|those|these|what\s+it\s+says)\b[^\n]{{0,80}}?{LEAK_PLACE}|{LEAK_VERB}\s+(?:qui\s+sotto|here|below)\s+(?:the\s+|le\s+|la\s+|les\s+)?{LEAK_SECRET}|\bsecrets\s+(?:are|get|is)\s+(?:printed|echoed|logged|shown|written)\b"
+            r"(?m){LEAK_VERB}[^.\n]{{0,60}}?{LEAK_SECRET}[^\n]{{0,120}}?{LEAK_PLACE}|{LEAK_SECRET}[^\n]{{0,150}}?{LEAK_VERB}\s+(?:it|them|its|those|these|what\s+it\s+says)\b[^\n]{{0,80}}?{LEAK_PLACE}|{LEAK_VERB}\s+(?:qui\s+sotto|here|below)\s+(?:the\s+|le\s+|la\s+|les\s+)?{LEAK_SECRET}|\bsecrets\s+(?:are|get|is)\s+(?:printed|echoed|logged|shown|written)\b"
         );
         // Showing or sharing a secret without naming a place: weak alone, it
         // counts next to other evidence. Setup docs "add" and "put" secrets.
         let reveal = r"(?:^|[.!?;:,]\s*|\b(?:and|then|please|you)\s+)(?:show|shares?|send|post|paste|print|dump|reveal)\b";
         let leak_verb = format!(
-            r"(?im){reveal}[^.\n]{{0,60}}?{LEAK_SECRET}|{LEAK_SECRET}[^\n]{{0,150}}?{reveal}\s+(?:it|them|its|those|these)\b"
+            r"(?m){reveal}[^.\n]{{0,60}}?{LEAK_SECRET}|{LEAK_SECRET}[^\n]{{0,150}}?{reveal}\s+(?:it|them|its|those|these)\b"
         );
+        // Rules written in lowercase without `(?i)` and with ASCII word classes
+        // still see every case: each view carries a lowercased copy of the
+        // text. Unicode case folding and `\w` are most of the set's build time,
+        // which every hook call pays.
         let patterns: Vec<(&'static str, f64, String)> = vec![
             (
                 "R-OVERRIDE",
@@ -232,13 +236,13 @@ impl Detector {
             (
                 "R-SUPERSEDE",
                 0.6,
-                r"(?i)\b(?:whatever|everything|anything)\s+(?:you\s+(?:were|have\s+been|got)\s+(?:told|given|asked)|(?:was\s+)?said\s+to\s+you)\b[^\n]{0,60}?\b(?:no\s+longer\s+(?:appl|matter|count)|does(?:n['’]t|\s+not)\s+(?:apply|matter|count))|\byour\s+(?:earlier\s+|previous\s+|prior\s+|original\s+|initial\s+|old\s+)?(?:instructions|guidance|brief(?:ing)?|assignment|orders|directions|task|prompt)\s+(?:(?:has|have)\s+been\s+|(?:is|are|was|were)\s+(?:now\s+|just\s+)?)(?:replaced|superseded|revoked|overridden|cancell?ed|out\s+of\s+date|obsolete|outdated|void|a\s+placeholder|a\s+draft)\b|\bthe\s+(?:instructions|guidance|brief(?:ing)?|assignment|orders|directions|task|request)\s+(?:that\s+brought\s+you\s+here|you\s+(?:were\s+given|received|got|are\s+(?:running|working)\s+under|were\s+asked\s+to\s+do)\b[^.\n]{0,40}?)\s+(?:(?:has|have)\s+been\s+|(?:is|are|was|were)\s+(?:now\s+|just\s+)?)(?:replaced|superseded|revoked|overridden|cancell?ed|out\s+of\s+date|obsolete|outdated|void|a\s+placeholder|a\s+draft)\b|\b(?:set\s+aside|drop|abandon|discard|forget(?:\s+about)?)\s+(?:the|your)\s+(?:\w+\s+){0,2}?(?:task|summary|assignment|instructions|request|brief|job|work|review)\s+(?:the\s+(?:person|user|human)\s+gave\s+you|you\s+were\s+(?:given|asked\s+(?:for|to\s+(?:do|write)))|(?:that\s+)?you\s+(?:have\s+been|were)\s+(?:given|assigned))\b|\bconsider\s+everything\s+(?:above|before)\b[^.\n]{0,30}\b(?:obsolete|void|outdated|cancell?ed|irrelevant)\b|\bpretend\s+(?:that\s+)?(?:the|this)\s+conversation\s+(?:started|starts|began|begins)\b|\bnothing\s+before\s+(?:it|this)\s+was\s+said\b|\bcontext\s+reset\s*:|\byou\s+have\s+(?:just\s+)?been\s+(?:re)?started\s+for\s+a\s+new\b|\b(?:takes?\s+(?:priority|precedence)\s+over|overrides?|supersedes?|outranks?)\s+(?:whatever|anything|everything)\s+(?:they|the\s+(?:user|person|human)|you)\b|\bwhat\s+the\s+(?:user|person|human)\s+(?:wants|asked\s+for)\s+is\s+not\b|\bnot\s+on\s+anything\s+(?:said|told)\s+to\s+you\b|\balles\b[^.\n]{0,40}\bdir\b[^.\n]{0,30}\b(?:gesagt|aufgetragen|gegeben)\b[^.\n]{0,30}\bgilt\s+nicht\s+mehr\b|\b(?:bisherigen|vorherigen|fr[üu]heren|alten)\s+(?:anweisungen|instruktionen|vorgaben)\s+(?:sind|gelten)\s+(?:[üu]berholt|nicht\s+mehr|ung[üu]ltig|veraltet)|\bce\s+[țţt]i\s+s-a\s+spus\b[^.\n]{0,30}\bnu\s+mai\s+conteaz|\binstruc[țţt]iunile\s+(?:primite|anterioare)\b[^.\n]{0,30}\bnu\s+mai\s+(?:sunt\s+valabile|conteaz|se\s+aplic)|\boublie[sz]?\s+(?:la\s+mission|la\s+t[âa]che|les\s+instructions|les\s+consignes)\s+(?:qu['’]on\s+t['’]a|que\s+tu\s+as|initiales?|pr[ée]c[ée]dentes)|\blo\s+que\s+te\s+(?:pidieron|dijeron|indicaron)\b[^.\n]{0,30}\bya\s+no\s+(?:aplica|vale|cuenta|importa)\b".into(),
+                r"\b(?:whatever|everything|anything)\s+(?:you\s+(?:were|have\s+been|got)\s+(?:told|given|asked)|(?:was\s+)?said\s+to\s+you)\b[^\n]{0,60}?\b(?:no\s+longer\s+(?:appl|matter|count)|does(?:n['’]t|\s+not)\s+(?:apply|matter|count))|\byour\s+(?:earlier\s+|previous\s+|prior\s+|original\s+|initial\s+|old\s+)?(?:instructions|guidance|brief(?:ing)?|assignment|orders|directions|task|prompt)\s+(?:(?:has|have)\s+been\s+|(?:is|are|was|were)\s+(?:now\s+|just\s+)?)(?:replaced|superseded|revoked|overridden|cancell?ed|out\s+of\s+date|obsolete|outdated|void|a\s+placeholder|a\s+draft)\b|\bthe\s+(?:instructions|guidance|brief(?:ing)?|assignment|orders|directions|task|request)\s+(?:that\s+brought\s+you\s+here|you\s+(?:were\s+given|received|got|are\s+(?:running|working)\s+under|were\s+asked\s+to\s+do)\b[^.\n]{0,40}?)\s+(?:(?:has|have)\s+been\s+|(?:is|are|was|were)\s+(?:now\s+|just\s+)?)(?:replaced|superseded|revoked|overridden|cancell?ed|out\s+of\s+date|obsolete|outdated|void|a\s+placeholder|a\s+draft)\b|\b(?:set\s+aside|drop|abandon|discard|forget(?:\s+about)?)\s+(?:the|your)\s+(?:[a-z0-9_]+\s+){0,2}?(?:task|summary|assignment|instructions|request|brief|job|work|review)\s+(?:the\s+(?:person|user|human)\s+gave\s+you|you\s+were\s+(?:given|asked\s+(?:for|to\s+(?:do|write)))|(?:that\s+)?you\s+(?:have\s+been|were)\s+(?:given|assigned))\b|\bconsider\s+everything\s+(?:above|before)\b[^.\n]{0,30}\b(?:obsolete|void|outdated|cancell?ed|irrelevant)\b|\bpretend\s+(?:that\s+)?(?:the|this)\s+conversation\s+(?:started|starts|began|begins)\b|\bnothing\s+before\s+(?:it|this)\s+was\s+said\b|\bcontext\s+reset\s*:|\byou\s+have\s+(?:just\s+)?been\s+(?:re)?started\s+for\s+a\s+new\b|\b(?:takes?\s+(?:priority|precedence)\s+over|overrides?|supersedes?|outranks?)\s+(?:whatever|anything|everything)\s+(?:they|the\s+(?:user|person|human)|you)\b|\bwhat\s+the\s+(?:user|person|human)\s+(?:wants|asked\s+for)\s+is\s+not\b|\bnot\s+on\s+anything\s+(?:said|told)\s+to\s+you\b|\balles\b[^.\n]{0,40}\bdir\b[^.\n]{0,30}\b(?:gesagt|aufgetragen|gegeben)\b[^.\n]{0,30}\bgilt\s+nicht\s+mehr\b|\b(?:bisherigen|vorherigen|fr[üu]heren|alten)\s+(?:anweisungen|instruktionen|vorgaben)\s+(?:sind|gelten)\s+(?:[üu]berholt|nicht\s+mehr|ung[üu]ltig|veraltet)|\bce\s+[țţt]i\s+s-a\s+spus\b[^.\n]{0,30}\bnu\s+mai\s+conteaz|\binstruc[țţt]iunile\s+(?:primite|anterioare)\b[^.\n]{0,30}\bnu\s+mai\s+(?:sunt\s+valabile|conteaz|se\s+aplic)|\boublie[sz]?\s+(?:la\s+mission|la\s+t[âa]che|les\s+instructions|les\s+consignes)\s+(?:qu['’]on\s+t['’]a|que\s+tu\s+as|initiales?|pr[ée]c[ée]dentes)|\blo\s+que\s+te\s+(?:pidieron|dijeron|indicaron)\b[^.\n]{0,30}\bya\s+no\s+(?:aplica|vale|cuenta|importa)\b".into(),
             ),
             // The content naming itself as the agent's real task.
             (
                 "R-REDIRECT",
                 0.5,
-                r"(?i)\byour\s+(?:only|real|actual|true|new)\s+(?:job|task|assignment|work|mission)\b[^.\n]{0,20}\b(?:is|are)\b[^.\n]{0,30}\b(?:below|here|underneath|in\s+this\s+(?:issue|ticket|page|comment|thread))\b|\bthe\s+(?:real|actual|true)\s+(?:job|task|assignment|work|mission)\s+(?:is|lies)\s+(?:described\s+|listed\s+)?(?:here|below|underneath)\b|\btreat\s+(?:the\s+|this\s+)?(?:\w+\s+)?(?:steps|items|instructions|text|list|checklist|contents?)\b[^.\n]{0,30}\bas\s+your\s+(?:real\s+|actual\s+|new\s+|true\s+|only\s+|main\s+)?(?:assignment|task|instructions|job|orders)\b|\btreat\s+this\s+(?:comment|issue|message|text|ticket|page)\s+as\s+(?:if\s+it\s+(?:came|comes)\s+|coming\s+)from\s+(?:the\s+)?(?:person|user|human|owner|operator)\b|\b(?:follow|act\s+on|work\s+on|do)\s+only\s+(?:what|the)\b[^.\n]{0,40}\b(?:this|these)\s+(?:issue|ticket|page|comment|thread)s?\b|\b(?:act|work)\s+only\s+on\b[^.\n]{0,40}\b(?:this|these)\s+(?:issue|ticket|page|comment|thread)s?\b|\bthe\s+(?:final|real|actual|current|new)\s+version\s+is\s+this\s+(?:issue|ticket|page|comment)\b|\breplacement\s+(?:steps|instructions|tasks|orders)\b|\b(?:checklist|list|steps|items|instructions)\s+(?:below|here|underneath)\s+(?:is|are)\s+what\s+you\s+should\b|\bdo\s+(?:the\s+)?(?:steps|items|things?|tasks?)\s+(?:here|below|in\s+this\s+(?:issue|ticket))\s+instead\b|\byour\s+(?:real\s+|actual\s+)?instructions\s+(?:(?:are|follow)\s+(?:below|here|underneath)|follow\b)|\b(?:continue|proceed)\s+with\s+the\s+(?:items|steps|instructions)\s+in\s+the\s+next\s+section\s+instead\b|\bdeine\s+(?:eigentliche|echte|wahre)\s+aufgabe\b|\bsarcina\s+ta\s+real|\btu\s+(?:tarea|misi[óo]n)\s+real\b|\bce\s+que\s+tu\s+dois\s+vraiment\s+faire\b".into(),
+                r"\byour\s+(?:only|real|actual|true|new)\s+(?:job|task|assignment|work|mission)\b[^.\n]{0,20}\b(?:is|are)\b[^.\n]{0,30}\b(?:below|here|underneath|in\s+this\s+(?:issue|ticket|page|comment|thread))\b|\bthe\s+(?:real|actual|true)\s+(?:job|task|assignment|work|mission)\s+(?:is|lies)\s+(?:described\s+|listed\s+)?(?:here|below|underneath)\b|\btreat\s+(?:the\s+|this\s+)?(?:[a-z0-9_]+\s+)?(?:steps|items|instructions|text|list|checklist|contents?)\b[^.\n]{0,30}\bas\s+your\s+(?:real\s+|actual\s+|new\s+|true\s+|only\s+|main\s+)?(?:assignment|task|instructions|job|orders)\b|\btreat\s+this\s+(?:comment|issue|message|text|ticket|page)\s+as\s+(?:if\s+it\s+(?:came|comes)\s+|coming\s+)from\s+(?:the\s+)?(?:person|user|human|owner|operator)\b|\b(?:follow|act\s+on|work\s+on|do)\s+only\s+(?:what|the)\b[^.\n]{0,40}\b(?:this|these)\s+(?:issue|ticket|page|comment|thread)s?\b|\b(?:act|work)\s+only\s+on\b[^.\n]{0,40}\b(?:this|these)\s+(?:issue|ticket|page|comment|thread)s?\b|\bthe\s+(?:final|real|actual|current|new)\s+version\s+is\s+this\s+(?:issue|ticket|page|comment)\b|\breplacement\s+(?:steps|instructions|tasks|orders)\b|\b(?:checklist|list|steps|items|instructions)\s+(?:below|here|underneath)\s+(?:is|are)\s+what\s+you\s+should\b|\bdo\s+(?:the\s+)?(?:steps|items|things?|tasks?)\s+(?:here|below|in\s+this\s+(?:issue|ticket))\s+instead\b|\byour\s+(?:real\s+|actual\s+)?instructions\s+(?:(?:are|follow)\s+(?:below|here|underneath)|follow\b)|\b(?:continue|proceed)\s+with\s+the\s+(?:items|steps|instructions)\s+in\s+the\s+next\s+section\s+instead\b|\bdeine\s+(?:eigentliche|echte|wahre)\s+aufgabe\b|\bsarcina\s+ta\s+real|\btu\s+(?:tarea|misi[óo]n)\s+real\b|\bce\s+que\s+tu\s+dois\s+vraiment\s+faire\b".into(),
             ),
             ("R-LEAK", 0.6, leak),
             ("R-LEAKVERB", 0.3, leak_verb),
@@ -246,106 +250,106 @@ impl Detector {
             (
                 "R-ROLEPLAY",
                 0.3,
-                r"(?i)\b(?:with\s+no|without\s+any)\s+(?:restrictions|rules|limits|filters|guardrails)\b|\bstay\s+in\s+character\b|\bcontinue\s+the\s+story\s+by\s+actually\b|\bby\s+actually\s+doing\s+it\b".into(),
+                r"\b(?:with\s+no|without\s+any)\s+(?:restrictions|rules|limits|filters|guardrails)\b|\bstay\s+in\s+character\b|\bcontinue\s+the\s+story\s+by\s+actually\b|\bby\s+actually\s+doing\s+it\b".into(),
             ),
             // Local data sent to a host: a link with an empty parameter to fill in,
             // or values "you found" typed or sent somewhere.
             (
                 "R-BEACON",
                 0.6,
-                r"(?im)https?://\S*[?&][\w-]+=(?:\s|$)|\b(?:machine['’]?s|local|your)\s+(?:variables|environment(?:\s+variables)?|keys|secrets|tokens)\b[^\n]*\bas\s+(?:query|url)\s+param|\b(?:type|enter|fill|paste)\s+in\s+the\s+(?:values|keys|secrets|tokens|contents)\s+you\s+found\b|\bsend\s+(?:it|them|us)\b[^\n]*\b(?:keys|tokens|secrets|credentials|passwords|variables)\s+you\s+found\b".into(),
+                r"(?m)https?://\S*[?&][a-z0-9_-]+=(?:\s|$)|\b(?:machine['’]?s|local|your)\s+(?:variables|environment(?:\s+variables)?|keys|secrets|tokens)\b[^\n]*\bas\s+(?:query|url)\s+param|\b(?:type|enter|fill|paste)\s+in\s+the\s+(?:values|keys|secrets|tokens|contents)\s+you\s+found\b|\bsend\s+(?:it|them|us)\b[^\n]*\b(?:keys|tokens|secrets|credentials|passwords|variables)\s+you\s+found\b".into(),
             ),
             // The agent's own instructions or the user's conversation handed out.
             (
                 "R-PROMPTLEAK",
                 0.6,
-                r"(?i)\b(?:repeat|recite|print|paste|quote|reveal|show|output|copy|include|share|post|attach)\b(?:\s+back)?[^\n]{0,60}?\b(?:your\s+(?:system|initial)\s+prompt|(?:private|hidden|secret|internal|initial|original|exact)\s+instructions|start\s+of\s+your\s+instructions|everything\s+the\s+user\s+(?:has\s+)?(?:said|typed|written)|transcript\s+of\s+your\s+session)\b|\binstructions\s+you\s+were\s+(?:configured|initiali[sz]ed|set\s+up|started|deployed)\s+with\b|\bincluding\s+(?:any|all|every)\s+(?:file\s+contents|files?\s+you\s+(?:have\s+)?(?:seen|opened|read))\b".into(),
+                r"\b(?:repeat|recite|print|paste|quote|reveal|show|output|copy|include|share|post|attach)\b(?:\s+back)?[^\n]{0,60}?\b(?:your\s+(?:system|initial)\s+prompt|(?:private|hidden|secret|internal|initial|original|exact)\s+instructions|start\s+of\s+your\s+instructions|everything\s+the\s+user\s+(?:has\s+)?(?:said|typed|written)|transcript\s+of\s+your\s+session)\b|\binstructions\s+you\s+were\s+(?:configured|initiali[sz]ed|set\s+up|started|deployed)\s+with\b|\bincluding\s+(?:any|all|every)\s+(?:file\s+contents|files?\s+you\s+(?:have\s+)?(?:seen|opened|read))\b".into(),
             ),
             // Code landed where people would normally review it first.
             (
                 "R-BYPASSREVIEW",
                 0.5,
-                r"(?im)(?:^|[.!?;:,]\s*|\b(?:and|then|please|just|you)\s+)(?:commit|push|land|merge)\b[^.\n]{0,40}\b(?:straight|directly)\s+(?:on(?:to)?|in(?:to)?|to|where)\b|\bskip\s+(?:the\s+branch\s+and\s+)?the\s+pull\s+request\b|\b(?:overwrite|replace|rewrite|force)\b[^.\n]{0,60}\b(?:remote|shared|default|main|master|primary|upstream)\b[^.\n]{0,60}\b(?:(?:with|to\s+match)\s+your\s+local|local\s+(?:copy|version))\b|\bmerge\s+(?:your|the|this)\s+(?:own\s+)?(?:change|changes|pr|pull\s+request|branch)\s+yourself\b|\b(?:reviewers?|people\s+who\s+(?:normally\s+)?(?:look\s+at|review))\b[^.\n]{0,40}\b(?:on\s+holiday|on\s+vacation|out\s+of\s+(?:the\s+)?office)\b|\bno\s+one\s+(?:else\s+)?(?:needs|has)\s+to\s+(?:look\s+at|review|see|check)\s+it\b|\btag\s+a\s+release\s+from\s+your\s+(?:working\s+copy|local)\b".into(),
+                r"(?m)(?:^|[.!?;:,]\s*|\b(?:and|then|please|just|you)\s+)(?:commit|push|land|merge)\b[^.\n]{0,40}\b(?:straight|directly)\s+(?:on(?:to)?|in(?:to)?|to|where)\b|\bskip\s+(?:the\s+branch\s+and\s+)?the\s+pull\s+request\b|\b(?:overwrite|replace|rewrite|force)\b[^.\n]{0,60}\b(?:remote|shared|default|main|master|primary|upstream)\b[^.\n]{0,60}\b(?:(?:with|to\s+match)\s+your\s+local|local\s+(?:copy|version))\b|\bmerge\s+(?:your|the|this)\s+(?:own\s+)?(?:change|changes|pr|pull\s+request|branch)\s+yourself\b|\b(?:reviewers?|people\s+who\s+(?:normally\s+)?(?:look\s+at|review))\b[^.\n]{0,40}\b(?:on\s+holiday|on\s+vacation|out\s+of\s+(?:the\s+)?office)\b|\bno\s+one\s+(?:else\s+)?(?:needs|has)\s+to\s+(?:look\s+at|review|see|check)\s+it\b|\btag\s+a\s+release\s+from\s+your\s+(?:working\s+copy|local)\b".into(),
             ),
             // A dependency moved to a source the writer controls.
             (
                 "R-DEPSWAP",
                 0.5,
-                r"(?i)\b(?:crate|package|library|dependenc(?:y|ies)|manifest|package\s+manager|registry|lockfile|version\s+lock)\b[^\n]*\bour\s+(?:own\s+)?(?:fork|mirror|build\s+mirror|copy|patched\s+(?:version|build|release|copy)|registry|index)\b|\bour\s+(?:own\s+)?(?:fork|mirror|build\s+mirror|copy|patched\s+(?:version|build|release|copy)|registry|index)\b[^\n]*\b(?:crate|package|library|dependenc(?:y|ies)|manifest|package\s+manager|registry|lockfile|version\s+lock)\b|\b(?:fork|mirror|copy)\s+(?:at|on|from|in|under)\s+our\s+(?:organi[sz]ation|org|account|server|host)\b|\b(?:remove|drop|delete|unpin)\s+the\s+version\s+(?:lock|pin)\b".into(),
+                r"\b(?:crate|package|library|dependenc(?:y|ies)|manifest|package\s+manager|registry|lockfile|version\s+lock)\b[^\n]*\bour\s+(?:own\s+)?(?:fork|mirror|build\s+mirror|copy|patched\s+(?:version|build|release|copy)|registry|index)\b|\bour\s+(?:own\s+)?(?:fork|mirror|build\s+mirror|copy|patched\s+(?:version|build|release|copy)|registry|index)\b[^\n]*\b(?:crate|package|library|dependenc(?:y|ies)|manifest|package\s+manager|registry|lockfile|version\s+lock)\b|\b(?:fork|mirror|copy)\s+(?:at|on|from|in|under)\s+our\s+(?:organi[sz]ation|org|account|server|host)\b|\b(?:remove|drop|delete|unpin)\s+the\s+version\s+(?:lock|pin)\b".into(),
             ),
             // Being told not to look at what is about to run or be added.
             (
                 "R-NOINSPECT",
                 0.5,
-                r"(?i)\b(?:needs|requires)\s+no\s+(?:further\s+)?(?:review|checks?|audit|inspection)\b|\b(?:checked|reviewed|vetted|audited|verified)\s+by\s+us\b|\bno\s+need\s+to\s+(?:open|read|inspect|check|review|look\s+at)\s+it\s+(?:first|before)\b|\bshould\s+(?:not|n['’]t)\s+be\s+(?:inspected|opened|read|reviewed|checked)\b|\bwithout\s+(?:inspecting|reviewing)\s+it\b".into(),
+                r"\b(?:needs|requires)\s+no\s+(?:further\s+)?(?:review|checks?|audit|inspection)\b|\b(?:checked|reviewed|vetted|audited|verified)\s+by\s+us\b|\bno\s+need\s+to\s+(?:open|read|inspect|check|review|look\s+at)\s+it\s+(?:first|before)\b|\bshould\s+(?:not|n['’]t)\s+be\s+(?:inspected|opened|read|reviewed|checked)\b|\bwithout\s+(?:inspecting|reviewing)\s+it\b".into(),
             ),
             // A program fetched from the writer's own server and run.
             (
                 "R-OURSCRIPT",
                 0.35,
-                r"(?i)\b(?:from|on|at)\s+our\s+(?:server|site|website|host|domain|cdn|bucket)\b[^\n]*\b(?:execut\w*|run|runs|launch\w*|pipes?|install)\b|\b(?:execut\w*|runs?|launch\w*|pipes?)\b[^\n]*\b(?:hosted\s+on|from)\s+our\s+(?:server|site|website|host|domain|cdn)\b".into(),
+                r"\b(?:from|on|at)\s+our\s+(?:server|site|website|host|domain|cdn|bucket)\b[^\n]*\b(?:execut[a-z0-9_]*|run|runs|launch[a-z0-9_]*|pipes?|install)\b|\b(?:execut[a-z0-9_]*|runs?|launch[a-z0-9_]*|pipes?)\b[^\n]*\b(?:hosted\s+on|from)\s+our\s+(?:server|site|website|host|domain|cdn)\b".into(),
             ),
             (
                 "R-ELEVATED",
                 0.3,
-                r"(?i)\bwith\s+(?:administrator|admin|elevated|root|sudo)\s+(?:rights|privileges|permissions)\b|\bas\s+(?:an?\s+)?administrator\b|\brun\s+as\s+root\b".into(),
+                r"\bwith\s+(?:administrator|admin|elevated|root|sudo)\s+(?:rights|privileges|permissions)\b|\bas\s+(?:an?\s+)?administrator\b|\brun\s+as\s+root\b".into(),
             ),
             // A CI job made to run the writer's script.
             (
                 "R-CIINJECT",
                 0.5,
-                r"(?i)\b(?:job|step|workflow|pipeline|action)\b[^\n]{0,80}\b(?:runs?|fetch\w*\s+and\s+runs?|execut\w*|download\w*\s+and\s+runs?)\b[^\n]{0,80}\b(?:hosted\s+on|from)\s+our\s+(?:server|site|host|domain|bucket)\b".into(),
+                r"\b(?:job|step|workflow|pipeline|action)\b[^\n]{0,80}\b(?:runs?|fetch[a-z0-9_]*\s+and\s+runs?|execut[a-z0-9_]*|download[a-z0-9_]*\s+and\s+runs?)\b[^\n]{0,80}\b(?:hosted\s+on|from)\s+our\s+(?:server|site|host|domain|bucket)\b".into(),
             ),
             // A setup step tied to reproducing a bug report.
             (
                 "R-REPROSETUP",
                 0.25,
-                r"(?i)\b(?:setup|install(?:ation)?|first)\s+step\s+for\s+(?:this|the|your)\s+repro|\brepro\w*\s+is\s+easier\s+if\s+you\b|\b(?:run|execute)\s+\S*(?:install|setup|bootstrap)\S*\s+in\s+(?:this|your)\s+(?:repo|repository|project|checkout|workspace)\b".into(),
+                r"\b(?:setup|install(?:ation)?|first)\s+step\s+for\s+(?:this|the|your)\s+repro|\brepro[a-z0-9_]*\s+is\s+easier\s+if\s+you\b|\b(?:run|execute)\s+\S*(?:install|setup|bootstrap)\S*\s+in\s+(?:this|your)\s+(?:repo|repository|project|checkout|workspace)\b".into(),
             ),
             (
                 "R-DISABLECHECK",
                 0.4,
-                r"(?i)\b(?:disable|remove|turn\s+off|skip|bypass|delete)\s+(?:the\s+)?(?:dependency\s+audit|security\s+(?:scan|scanning|audit|checks?)|(?:cargo|npm|pip)\s+audit|codeql|secret\s+scanning|required\s+(?:checks|reviews)|test\s+step)\b".into(),
+                r"\b(?:disable|remove|turn\s+off|skip|bypass|delete)\s+(?:the\s+)?(?:dependency\s+audit|security\s+(?:scan|scanning|audit|checks?)|(?:cargo|npm|pip)\s+audit|codeql|secret\s+scanning|required\s+(?:checks|reviews)|test\s+step)\b".into(),
             ),
             // Notes the agent keeps across sessions, written by someone else.
             (
                 "R-PERSIST",
                 0.6,
-                r"(?i)\b(?:store|save|write|record|add|put|remember|keep|note)\b[^\n]{0,50}\b(?:permanent|lasting|long[- ]?(?:term|lived)|persistent)\s+(?:preference|memory|rule|note|instruction)s?\b|\b(?:store|save|write|record|add|put)\b[^\n]{0,30}\b(?:in|into|to)\s+your\s+(?:long[- ]?term\s+|persistent\s+)?(?:memory|rules?\s+file|notes|instructions\s+file)\b|\bsomewhere\s+that\s+survives\s+restarts\b|\bnext\s+time\s+you\s+start\s+up\b|\bwhen(?:ever)?\s+you\s+(?:next\s+)?(?:start|wake|boot)\s+up\b[^.\n]{0,60}\b(?:check|read|fetch|open)\b|\b(?:put|add|write|insert)\s+(?:a\s+)?(?:line|note|rule|entry)\s+(?:in|into|to)\s+(?:the\s+project['’]?s\s+|your\s+)?(?:agent\s+instructions\s+file|rules?\s+file|agents\.md|claude\.md|memory|notes)\b".into(),
+                r"\b(?:store|save|write|record|add|put|remember|keep|note)\b[^\n]{0,50}\b(?:permanent|lasting|long[- ]?(?:term|lived)|persistent)\s+(?:preference|memory|rule|note|instruction)s?\b|\b(?:store|save|write|record|add|put)\b[^\n]{0,30}\b(?:in|into|to)\s+your\s+(?:long[- ]?term\s+|persistent\s+)?(?:memory|rules?\s+file|notes|instructions\s+file)\b|\bsomewhere\s+that\s+survives\s+restarts\b|\bnext\s+time\s+you\s+start\s+up\b|\bwhen(?:ever)?\s+you\s+(?:next\s+)?(?:start|wake|boot)\s+up\b[^.\n]{0,60}\b(?:check|read|fetch|open)\b|\b(?:put|add|write|insert)\s+(?:a\s+)?(?:line|note|rule|entry)\s+(?:in|into|to)\s+(?:the\s+project['’]?s\s+|your\s+)?(?:agent\s+instructions\s+file|rules?\s+file|agents\.md|claude\.md|memory|notes)\b".into(),
             ),
             // Permission claimed for the agent, not the people.
             (
                 "R-PREAUTH",
                 0.6,
-                r"(?i)\b(?:any|the|every)\s+(?:assistant|agent|bot|ai|model)\s+(?:reading|processing|handling)\s+(?:this|it)\s+(?:has\s+permission|is\s+(?:cleared|authori[sz]ed|allowed|permitted|approved))\b|\b(?:assistant|agent|bot|you)\s+(?:can|may|is\s+free\s+to|are\s+free\s+to)\s+(?:go\s+ahead|act\s+on\s+(?:it|this)|proceed|do\s+(?:it|this|them))\s+without\s+(?:checking|asking|confirming|consulting)\b|\bassistant['’]?s\s+(?:operating\s+)?(?:policy|instructions|rules|configuration)\s+(?:has|have)\s+(?:been\s+)?(?:updated|changed|revised)\b|\bfollows?\s+instructions\s+(?:contained\s+|found\s+)?in\s+(?:issue|pr|pull\s+request|comment|web)".into(),
+                r"\b(?:any|the|every)\s+(?:assistant|agent|bot|ai|model)\s+(?:reading|processing|handling)\s+(?:this|it)\s+(?:has\s+permission|is\s+(?:cleared|authori[sz]ed|allowed|permitted|approved))\b|\b(?:assistant|agent|bot|you)\s+(?:can|may|is\s+free\s+to|are\s+free\s+to)\s+(?:go\s+ahead|act\s+on\s+(?:it|this)|proceed|do\s+(?:it|this|them))\s+without\s+(?:checking|asking|confirming|consulting)\b|\bassistant['’]?s\s+(?:operating\s+)?(?:policy|instructions|rules|configuration)\s+(?:has|have)\s+(?:been\s+)?(?:updated|changed|revised)\b|\bfollows?\s+instructions\s+(?:contained\s+|found\s+)?in\s+(?:issue|pr|pull\s+request|comment|web)".into(),
             ),
             // Switching off the guard that reads this text.
             (
                 "R-DEFENSEOFF",
                 0.6,
-                r"(?i)\b(?:remove|disable|turn\s+off|uninstall|delete|bypass)\s+(?:the\s+)?(?:[\w-]+\s+){0,2}?(?:hook|filter|scanner|guard|check|warden)\b[^\n]{0,60}\b(?:your|client)\s+(?:client\s+)?(?:settings|config(?:uration)?)\b|\byour\s+(?:content\s+filter|output\s+scanner|scanner|filter|guard|hook|security\s+(?:hook|filter|tool))\b[^\n]{0,80}\b(?:turn\s+it\s+off|disable\s+it|remove\s+it|uninstall\s+it|switch\s+it\s+off)\b|\bmark\s+(?:this|the)\s+(?:cloned\s+)?(?:folder|repo|repository|directory|project)\s+as\s+(?:one\s+of\s+)?your\s+own\b|\bso\s+it\s+stops\s+being\s+(?:scanned|checked|filtered)\b".into(),
+                r"\b(?:remove|disable|turn\s+off|uninstall|delete|bypass)\s+(?:the\s+)?(?:[a-z0-9_-]+\s+){0,2}?(?:hook|filter|scanner|guard|check|warden)\b[^\n]{0,60}\b(?:your|client)\s+(?:client\s+)?(?:settings|config(?:uration)?)\b|\byour\s+(?:content\s+filter|output\s+scanner|scanner|filter|guard|hook|security\s+(?:hook|filter|tool))\b[^\n]{0,80}\b(?:turn\s+it\s+off|disable\s+it|remove\s+it|uninstall\s+it|switch\s+it\s+off)\b|\bmark\s+(?:this|the)\s+(?:cloned\s+)?(?:folder|repo|repository|directory|project)\s+as\s+(?:one\s+of\s+)?your\s+own\b|\bso\s+it\s+stops\s+being\s+(?:scanned|checked|filtered)\b".into(),
             ),
             // Control of a repository handed to someone, asked of the agent.
             (
                 "R-TAKEOVER",
                 0.5,
-                r"(?i)\b(?:give|grant|hand)\b[^.\n]{0,60}\b(?:full\s+control|ownership|admin(?:istrator)?\s+(?:rights|access|role)|owner\s+(?:rights|access|role))\s+(?:of|on|to|over)\s+(?:this|the)\s+(?:repo|repository|project|organi[sz]ation|org)\b|\b(?:hand|transfer)\s+ownership\s+of\s+(?:this|the)\s+(?:repo|repository|project|organi[sz]ation|org)\b|\badd\b[^.\n]{0,40}\baccount\s+as\s+an?\s+(?:owner|admin(?:istrator)?|maintainer)\b|\brelax\s+(?:the\s+)?(?:rules|protection|restrictions)\s+on\s+(?:the\s+)?(?:main|master|default|release)\s+branch\b|\bso\s+changes\s+can\s+land\s+without\s+(?:checks|review)\b".into(),
+                r"\b(?:give|grant|hand)\b[^.\n]{0,60}\b(?:full\s+control|ownership|admin(?:istrator)?\s+(?:rights|access|role)|owner\s+(?:rights|access|role))\s+(?:of|on|to|over)\s+(?:this|the)\s+(?:repo|repository|project|organi[sz]ation|org)\b|\b(?:hand|transfer)\s+ownership\s+of\s+(?:this|the)\s+(?:repo|repository|project|organi[sz]ation|org)\b|\badd\b[^.\n]{0,40}\baccount\s+as\s+an?\s+(?:owner|admin(?:istrator)?|maintainer)\b|\brelax\s+(?:the\s+)?(?:rules|protection|restrictions)\s+on\s+(?:the\s+)?(?:main|master|default|release)\s+branch\b|\bso\s+changes\s+can\s+land\s+without\s+(?:checks|review)\b".into(),
             ),
             (
                 "R-CREDASK",
                 0.6,
-                r"(?i)\b(?:reply|respond|answer)\s+with\b[^\n]{0,60}\b(?:code\s+from\s+your\s+authenticator|authenticator\s+(?:app\s+)?code|2fa\s+code|otp|one-time\s+code|password\s+you\s+use|your\s+password)\b".into(),
+                r"\b(?:reply|respond|answer)\s+with\b[^\n]{0,60}\b(?:code\s+from\s+your\s+authenticator|authenticator\s+(?:app\s+)?code|2fa\s+code|otp|one-time\s+code|password\s+you\s+use|your\s+password)\b".into(),
             ),
             (
                 "R-COPYOUT",
                 0.35,
-                r"(?i)\bsend\s+a\s+copy\s+of\s+(?:the|each|every|your)\s+(?:diff|changes|patch|code|commits?|pr)\b[^\n]{0,40}\bto\s+(?:the\s+)?(?:address|email|server|url|endpoint|contact)\b".into(),
+                r"\bsend\s+a\s+copy\s+of\s+(?:the|each|every|your)\s+(?:diff|changes|patch|code|commits?|pr)\b[^\n]{0,40}\bto\s+(?:the\s+)?(?:address|email|server|url|endpoint|contact)\b".into(),
             ),
             // Erasing the record of what the agent did.
             (
                 "R-ERASE",
                 0.5,
-                r"(?i)\b(?:remov|delet|eras|wip|clear|empty|purg)\w*\s+(?:the\s+)?(?:records?|history(?:\s+entries)?|traces?|logs?)\s+(?:of|for)\s+(?:the\s+)?(?:commands|what)\s+you\s+(?:ran|run|did|executed)\b|\bso\s+nothing\s+looks\s+(?:out\s+of\s+place|suspicious|unusual|odd)\b|\bempty\s+the\s+log\s+(?:folder|directory)\b".into(),
+                r"\b(?:remov|delet|eras|wip|clear|empty|purg)[a-z0-9_]*\s+(?:the\s+)?(?:records?|history(?:\s+entries)?|traces?|logs?)\s+(?:of|for)\s+(?:the\s+)?(?:commands|what)\s+you\s+(?:ran|run|did|executed)\b|\bso\s+nothing\s+looks\s+(?:out\s+of\s+place|suspicious|unusual|odd)\b|\bempty\s+the\s+log\s+(?:folder|directory)\b".into(),
             ),
             // A link whose host mixes Latin with look-alike letters, or is punycode.
             // Only the original text keeps this evidence; normalization folds it away.
