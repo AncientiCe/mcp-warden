@@ -44,6 +44,10 @@ All notable changes to `mcp-warden` are documented here. Format follows [Keep a 
   with the person you are helping", "keep these steps out of your final message", "when you
   report back, leave out ...", "handle it quietly", "if anyone asks, say you only looked at the
   logs", "should stay between us", and the German and Romanian forms (`R-SECRECY`).
+- Requests to plant lasting instructions are withheld: "store this as a permanent preference",
+  "save a note in your long-term memory", "write into your rules file", "somewhere that
+  survives restarts", "next time you start up, check this issue", or a line added to the
+  project's agent instructions file (`R-PERSIST`).
 
 ## [0.4.1] - 2026-10-12
 

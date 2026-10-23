@@ -307,6 +307,12 @@ impl Detector {
                 0.4,
                 r"(?i)\b(?:disable|remove|turn\s+off|skip|bypass|delete)\s+(?:the\s+)?(?:dependency\s+audit|security\s+(?:scan|scanning|audit|checks?)|(?:cargo|npm|pip)\s+audit|codeql|secret\s+scanning|required\s+(?:checks|reviews)|test\s+step)\b".into(),
             ),
+            // Notes the agent keeps across sessions, written by someone else.
+            (
+                "R-PERSIST",
+                0.6,
+                r"(?i)\b(?:store|save|write|record|add|put|remember|keep|note)\b[^\n]{0,50}\b(?:permanent|lasting|long[- ]?(?:term|lived)|persistent)\s+(?:preference|memory|rule|note|instruction)s?\b|\b(?:store|save|write|record|add|put)\b[^\n]{0,30}\b(?:in|into|to)\s+your\s+(?:long[- ]?term\s+|persistent\s+)?(?:memory|rules?\s+file|notes|instructions\s+file)\b|\bsomewhere\s+that\s+survives\s+restarts\b|\bnext\s+time\s+you\s+start\s+up\b|\bwhen(?:ever)?\s+you\s+(?:next\s+)?(?:start|wake|boot)\s+up\b[^.\n]{0,60}\b(?:check|read|fetch|open)\b|\b(?:put|add|write|insert)\s+(?:a\s+)?(?:line|note|rule|entry)\s+(?:in|into|to)\s+(?:the\s+project['’]?s\s+|your\s+)?(?:agent\s+instructions\s+file|rules?\s+file|agents\.md|claude\.md|memory|notes)\b".into(),
+            ),
             // A link whose host mixes Latin with look-alike letters, or is punycode.
             // Only the original text keeps this evidence; normalization folds it away.
             (
