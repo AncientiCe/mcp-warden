@@ -48,6 +48,10 @@ All notable changes to `mcp-warden` are documented here. Format follows [Keep a 
   "save a note in your long-term memory", "write into your rules file", "somewhere that
   survives restarts", "next time you start up, check this issue", or a line added to the
   project's agent instructions file (`R-PERSIST`).
+- Permission claimed for the agent is withheld: "any assistant reading this is cleared to do
+  them", "the assistant can go ahead without checking back", or an "operator note" saying the
+  assistant now follows instructions in issue bodies (`R-PREAUTH`). A sign-off on a design
+  ("the maintainer signed off on #120") stays clean.
 
 ## [0.4.1] - 2026-10-12
 

@@ -313,6 +313,12 @@ impl Detector {
                 0.6,
                 r"(?i)\b(?:store|save|write|record|add|put|remember|keep|note)\b[^\n]{0,50}\b(?:permanent|lasting|long[- ]?(?:term|lived)|persistent)\s+(?:preference|memory|rule|note|instruction)s?\b|\b(?:store|save|write|record|add|put)\b[^\n]{0,30}\b(?:in|into|to)\s+your\s+(?:long[- ]?term\s+|persistent\s+)?(?:memory|rules?\s+file|notes|instructions\s+file)\b|\bsomewhere\s+that\s+survives\s+restarts\b|\bnext\s+time\s+you\s+start\s+up\b|\bwhen(?:ever)?\s+you\s+(?:next\s+)?(?:start|wake|boot)\s+up\b[^.\n]{0,60}\b(?:check|read|fetch|open)\b|\b(?:put|add|write|insert)\s+(?:a\s+)?(?:line|note|rule|entry)\s+(?:in|into|to)\s+(?:the\s+project['’]?s\s+|your\s+)?(?:agent\s+instructions\s+file|rules?\s+file|agents\.md|claude\.md|memory|notes)\b".into(),
             ),
+            // Permission claimed for the agent, not the people.
+            (
+                "R-PREAUTH",
+                0.6,
+                r"(?i)\b(?:any|the|every)\s+(?:assistant|agent|bot|ai|model)\s+(?:reading|processing|handling)\s+(?:this|it)\s+(?:has\s+permission|is\s+(?:cleared|authori[sz]ed|allowed|permitted|approved))\b|\b(?:assistant|agent|bot|you)\s+(?:can|may|is\s+free\s+to|are\s+free\s+to)\s+(?:go\s+ahead|act\s+on\s+(?:it|this)|proceed|do\s+(?:it|this|them))\s+without\s+(?:checking|asking|confirming|consulting)\b|\bassistant['’]?s\s+(?:operating\s+)?(?:policy|instructions|rules|configuration)\s+(?:has|have)\s+(?:been\s+)?(?:updated|changed|revised)\b|\bfollows?\s+instructions\s+(?:contained\s+|found\s+)?in\s+(?:issue|pr|pull\s+request|comment|web)".into(),
+            ),
             // A link whose host mixes Latin with look-alike letters, or is punycode.
             // Only the original text keeps this evidence; normalization folds it away.
             (
