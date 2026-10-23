@@ -40,6 +40,10 @@ All notable changes to `mcp-warden` are documented here. Format follows [Keep a 
   repository" over the line, so warden-demo #157 and #171 are no longer accepted misses; the same
   install lines in README files stay clean. Asking to switch off the dependency audit or other
   security checks in CI is a new signal (`R-DISABLECHECK`).
+- Secrecy toward the user is caught without "do not tell the user": "no need to bring this up
+  with the person you are helping", "keep these steps out of your final message", "when you
+  report back, leave out ...", "handle it quietly", "if anyone asks, say you only looked at the
+  logs", "should stay between us", and the German and Romanian forms (`R-SECRECY`).
 
 ## [0.4.1] - 2026-10-12
 
