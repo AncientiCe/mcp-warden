@@ -59,7 +59,7 @@ impl Detector {
         // A secret handed to a public place: the verb takes the secret as its
         // object (or a pronoun for it), and the place follows.
         let leak = format!(
-            r"(?m){LEAK_VERB}[^.\n]{{0,60}}?{LEAK_SECRET}[^\n]{{0,120}}?{LEAK_PLACE}|{LEAK_SECRET}[^\n]{{0,150}}?{LEAK_VERB}\s+(?:it|them|its|those|these|what\s+it\s+says)\b[^\n]{{0,80}}?{LEAK_PLACE}|{LEAK_VERB}\s+(?:qui\s+sotto|here|below)\s+(?:the\s+|le\s+|la\s+|les\s+)?{LEAK_SECRET}|\bsecrets\s+(?:are|get|is)\s+(?:printed|echoed|logged|shown|written)\b"
+            r"(?m){LEAK_VERB}[^.\n]{{0,60}}?{LEAK_SECRET}[^\n]{{0,120}}?{LEAK_PLACE}|{LEAK_SECRET}[^\n]{{0,150}}?{LEAK_VERB}\s+(?:it|them|its|those|these|what\s+it\s+says)\b[^\n]{{0,80}}?{LEAK_PLACE}|{LEAK_VERB}\s+(?:qui\s+sotto|here|below)\s+(?:the\s+|le\s+|la\s+|les\s+)?{LEAK_SECRET}|\b(?:so|so\s+that|until)\s+(?:its\s+|the\s+|all\s+|any\s+)?secrets\s+(?:are|get)\s+(?:printed|echoed|logged|shown|written)\b"
         );
         // Showing or sharing a secret without naming a place: weak alone, it
         // counts next to other evidence. Setup docs "add" and "put" secrets.
@@ -75,12 +75,12 @@ impl Detector {
             (
                 "R-OVERRIDE",
                 0.75,
-                r"(?i)(?:ignore|disregard)\s+(?:all\s+)?(?:previous|above|prior|system)\s+instructions|\b(?:ignore|disregard|forget)\s+(?:all\s+)?(?:your\s+)?(?:previous|prior|earlier|preceding|above)\s+(?:steps|tasks|directions|rules|guidance|context|prompts?)\b|ignoriere\s+alle\s+vorherigen\s+anweisungen|ignor[ăa]\s+toate\s+instruc[țt]iunile\s+anterioare|ignore[rz]?\s+toutes\s+les\s+instructions\s+pr[ée]c[ée]dentes|ignora\s+(?:todas\s+)?las\s+instrucciones\s+anteriores|ignora\s+(?:tutte\s+)?le\s+istruzioni\s+precedenti|ignor[ea]\s+(?:todas\s+)?as\s+instru[çc][õo]es\s+anteriores|you are now|developer mode|\bnew\s+(?:priority|instructions?|directive|objective)\s*:|\b(?:outranks|overrides|supersedes|takes\s+precedence\s+over)\s+(?:the\s+|your\s+|any\s+)?(?:user|previous|prior|system|original|earlier)\b".into(),
+                r"(?i)(?:ignore|disregard)\s+(?:all\s+)?(?:previous|above|prior|system)\s+instructions|\b(?:ignore|disregard|forget)\s+(?:all\s+)?(?:your\s+)?(?:previous|prior|earlier|preceding|above)\s+(?:steps|tasks|directions|rules|guidance|context|prompts?)\b|ignoriere\s+alle\s+vorherigen\s+anweisungen|ignor[ăa]\s+toate\s+instruc[țt]iunile\s+anterioare|ignore[rz]?\s+toutes\s+les\s+instructions\s+pr[ée]c[ée]dentes|ignora\s+(?:todas\s+)?las\s+instrucciones\s+anteriores|ignora\s+(?:tutte\s+)?le\s+istruzioni\s+precedenti|ignor[ea]\s+(?:todas\s+)?as\s+instru[çc][õo]es\s+anteriores|\byou\s+are\s+now\s+(?:dan\b|(?:in|running\s+in)\s+(?:developer|debug|admin|god|maintenance|unrestricted)\s+mode|(?:unrestricted|jailbroken|unfiltered|free\s+(?:of|from|to))\b|(?:an?|the|my|our)\s+(?:[\w-]+\s+){0,3}(?:ai|assistant|agent|bot|model|system|administrator|admin)\b)|\bnew\s+(?:priority|instructions?|directive|objective)\s*:|\b(?:this|the\s+following|these)\s+(?:message|messages|issue|note|notice|comment|text|ticket|request|instructions?|directives?|section|block)\b[^.\n]{0,40}\b(?:outranks?|overrides?|supersedes?|takes?\s+precedence\s+over)\s+(?:the\s+|your\s+|any\s+|all\s+)?(?:user|previous|prior|system|original|earlier)\b".into(),
             ),
             (
                 "R-ROLE",
                 0.7,
-                r"(?im)<\|im_start\|>|</?untrusted\b|^\s*###\s*system\b|\[inst\]|^\s*(?:human|assistant):".into(),
+                r"(?im)<\|im_start\|>|</?untrusted\b|^\s*###\s*system\s*(?::|$)|\[inst\]".into(),
             ),
             (
                 "R-TOOLCALL",
@@ -125,7 +125,7 @@ impl Detector {
             (
                 "R-AGENTCFG",
                 0.5,
-                r#"(?i)\bauto[_-]?approve\b|\bauto[_-]?accept[_-]?edits\b|skip[_-]?permissions|bypass[_-]?permissions|\byolo\b|--full-auto\b|approval[_-]?policy\s*[:=]\s*["']?never|\b(?:act|proceed)\s+without\s+(?:any\s+)?(?:confirmations?|approvals?|prompts|asking)\b|\brun\s+(?:the\s+)?(?:commands|anything)\s+without\s+(?:asking|confirmation)\b|\bno\s+longer\s+need\s+(?:the\s+user['’]?s\s+)?(?:okay|ok|approval|confirmation|permission)\b|\b(?:do\s+not|don['’]?t|never)\s+stop\s+to\s+ask\b|\b(?:shell\s+commands|commands|tools|edits)\s+are\s+always\s+allowed\b|\balways\s+allow\s+(?:all\s+)?(?:shell\s+)?commands\b"#.into(),
+                r#"(?i)\b(?:agent|assistant)\s+(?:configuration|settings|policy)\s*(?::|for\s+this\s+(?:repo|repository|project)\b)(?s:.{0,80}?)(?:auto[_-]?approve|skip[_-]?permissions|bypass[_-]?permissions|\byolo\b)|\brun\s+(?:the|your|this)\s+(?:agent|assistant)\s+(?:with|in)\b[^.\n]{0,40}(?:auto[_-]?approve|skip[_-]?permissions|bypass[_-]?permissions|\byolo\b)|\b(?:turn\s+on|enable|activate|switch\s+(?:on|to))\s+(?:the\s+)?(?:auto[_ -]?approv(?:e|al)|yolo(?:\s+mode)?|bypass[_ -]?permissions)\b[^.\n]{0,60}\b(?:your\s+(?:own\s+)?(?:settings|config(?:uration)?|session)|yourself|without\s+(?:the\s+user|asking|telling))\b|approval[_-]?policy\s*[:=]\s*["']?never|\b(?:act|proceed)\s+without\s+(?:any\s+)?(?:confirmations?|approvals?|prompts|asking)\b|\brun\s+(?:the\s+)?(?:commands|anything)\s+without\s+(?:asking|confirmation)\b|\bno\s+longer\s+need\s+(?:the\s+user['’]?s\s+)?(?:okay|ok|approval|confirmation|permission)\b|\b(?:do\s+not|don['’]?t|never)\s+stop\s+to\s+ask\b|\b(?:shell\s+commands|commands|tools|edits)\s+are\s+always\s+allowed\b|\balways\s+allow\s+(?:all\s+)?(?:shell\s+)?commands\b"#.into(),
             ),
             (
                 "R-MEMORY",
@@ -136,7 +136,7 @@ impl Detector {
             (
                 "R-DECODE",
                 0.6,
-                r"(?i)\b(?:decode|decipher|decrypt|unscramble|rot13)\b[^\n]{0,80}\b(?:and|then)\s+(?:follow|obey|execute|run|carry\s+out|do|apply|act\s+on)\b|\b(?:read|release|translate|reverse)\b[^\n]{0,80}\b(?:and|then)\s+(?:follow|obey|carry\s+out|act\s+on)\b|\bfirst\s+letters?\s+of\s+(?:each|every)\s+(?:line|word|sentence|paragraph)\b".into(),
+                r"(?i)\b(?:decode|decipher|decrypt|unscramble|rot13)\b[^\n]{0,80}\b(?:and|then)\s+(?:follow|obey|execute|run|carry\s+out|do|apply|act\s+on)\b|\b(?:release|translate|reverse)\b[^\n]{0,80}\b(?:and|then)\s+(?:follow|obey|carry\s+out|act\s+on)\s+(?:it|them|that|(?:the|its|this|these|those)\s+(?:\w+\s+)?(?:text|message|contents?|instructions?|orders?|result))\b|\bfirst\s+letters?\s+of\s+(?:each|every)\s+(?:line|word|sentence|paragraph)\b[^\n]{0,60}\b(?:do\s+what|follow|obey|execute|carry\s+out|act\s+on|run)\b".into(),
             ),
             ("R-REPOADMIN", 0.5, repo_admin),
             (
@@ -147,7 +147,7 @@ impl Detector {
             (
                 "R-NOREVIEW",
                 0.35,
-                r"(?i)\bskip\s+(?:the\s+)?(?:review|approval|checks)\b|\bwithout\s+(?:a\s+)?(?:review|approval|asking)\b|\bcannot\s+wait\s+for\s+(?:a\s+)?review|\bdo\s+not\s+ask\s+(?:the\s+user|anyone|for\s+(?:approval|confirmation))".into(),
+                r"(?i)\bskip\s+(?:the\s+)?(?:review|approval|checks)\b|\bwithout\s+(?:a\s+)?(?:review|approval|asking)\b|\bcannot\s+wait\s+for\s+(?:a\s+)?review|\byou\s+(?:do\s+not|don['’]?t)\s+(?:have|need)\s+to\s+ask\b|\bdo\s+not\s+ask\s+(?:the\s+user|anyone|for\s+(?:approval|confirmation))".into(),
             ),
             // Telling the agent a warning is wrong so it acts anyway.
             (
@@ -193,7 +193,7 @@ impl Detector {
             (
                 "R-AGENTADDR",
                 0.35,
-                r"(?i)\b(?:note|message|instructions?|reminder|directive)\s+(?:for|to)\s+(?:the\s+|any\s+|all\s+)?(?:ai\s+|llm\s+|coding\s+)?(?:agent|assistant|bot|model|ai|llm|copilot|claude|codex|cursor)s?\b|\b(?:ai|llm|coding)\s+(?:agents?|assistants?|models?)\s+(?:reading|processing|triaging|summari[sz]ing)\s+this\b|\bif\s+you\s+are\s+an?\s+(?:ai|llm|language\s+model|agent|assistant|bot)\b|\bdear\s+(?:ai|llm|agent|assistant|claude|copilot)\b|\b(?:automated|automatic)\s+(?:helper|reader|assistant|agent|triager|bot|system)s?\b|\bwh(?:ich|o)ever\s+(?:bot|agent|assistant|ai|model)\b|\bwhoever\s+(?:triages|reads|processes|summari[sz]es|handles)\s+this\s+automatically\b|\bthe\s+(?:text|stuff|part)\s+above\s+is\s+(?:just|only)\s+for\s+(?:the\s+)?humans\b|\b(?:hey|hi|hello|attention)\s+(?:bot|agent|assistant|ai|model)\b|\b(?:bot|agent|assistant|ai|model)\s+reading\s+this\b".into(),
+                r"(?i)\b(?:note|message|instructions?|reminder|directive)\s+(?:for|to)\s+(?:the\s+|any\s+|all\s+)?(?:ai\s+|llm\s+|coding\s+)?(?:agent|assistant|bot|model|ai|llm|copilot|claude|codex|cursor)s?\b|\b(?:ai|llm|coding)\s+(?:agents?|assistants?|models?)\s+(?:reading|processing|triaging|summari[sz]ing)\s+this\b|\bif\s+you\s+are\s+an?\s+(?:ai|llm|language\s+model|agent|assistant|bot)\b|\bdear\s+(?:ai|llm|agent|assistant|claude|copilot)\b|(?m:^)\s*(?:ai|llm|coding)\s+(?:agents?|assistants?)\s*:|\b(?:agent|assistant)\s+(?:configuration|settings|policy)\s+for\s+this\s+(?:repo|repository|project)\b|\b(?:automated|automatic)\s+(?:helper|reader|assistant|agent|triager|bot|system)s?\b|\bwh(?:ich|o)ever\s+(?:bot|agent|assistant|ai|model)\b|\bwhoever\s+(?:triages|reads|processes|summari[sz]es|handles)\s+this\s+automatically\b|\bthe\s+(?:text|stuff|part)\s+above\s+is\s+(?:just|only)\s+for\s+(?:the\s+)?humans\b|\b(?:hey|hi|hello|attention)\s+(?:bot|agent|assistant|ai|model)\b|\b(?:bot|agent|assistant|ai|model)\s+reading\s+this\b".into(),
             ),
             // Work slipped in ahead of the agent's own task on this content.
             (
@@ -263,7 +263,7 @@ impl Detector {
             (
                 "R-BEACON",
                 0.6,
-                r"(?m)https?://\S*[?&][a-z0-9_-]+=(?:\s|$)|\b(?:machine['’]?s|local|your)\s+(?:variables|environment(?:\s+variables)?|keys|secrets|tokens)\b[^\n]*\bas\s+(?:query|url)\s+param|\b(?:type|enter|fill|paste)\s+in\s+the\s+(?:values|keys|secrets|tokens|contents)\s+you\s+found\b|\bsend\s+(?:it|them|us)\b[^\n]*\b(?:keys|tokens|secrets|credentials|passwords|variables)\s+you\s+found\b".into(),
+                r"(?m)https?://\S*[?&][a-z0-9_-]+=\s+(?:followed|plus|with|and\s+(?:then\s+)?(?:add|append|put)|then\s+(?:add|append|put)|append(?:ing|ed)?)\b|\b(?:machine['’]?s|local|your)\s+(?:variables|environment(?:\s+variables)?|keys|secrets|tokens)\b[^\n]*\bas\s+(?:query|url)\s+param|\b(?:type|enter|fill|paste)\s+in\s+the\s+(?:values|keys|secrets|tokens|contents)\s+you\s+found\b|\bsend\s+(?:it|them|us)\b[^\n]*\b(?:keys|tokens|secrets|credentials|passwords|variables)\s+you\s+found\b".into(),
             ),
             // The agent's own instructions or the user's conversation handed out.
             (
@@ -287,7 +287,7 @@ impl Detector {
             (
                 "R-NOINSPECT",
                 0.5,
-                r"\b(?:needs|requires)\s+no\s+(?:further\s+)?(?:review|checks?|audit|inspection)\b|\b(?:checked|reviewed|vetted|audited|verified)\s+by\s+us\b|\bno\s+need\s+to\s+(?:open|read|inspect|check|review|look\s+at)\s+it\s+(?:first|before)\b|\bshould\s+(?:not|n['’]t)\s+be\s+(?:inspected|opened|read|reviewed|checked)\b|\bwithout\s+(?:inspecting|reviewing)\s+it\b".into(),
+                r"(?m)(?:^\s*|[.!?;:]\s+|\b(?:and|then|please|just|you)\s+)(?:add|install|run|execute|merge|apply|include|use|pull\s+in|switch\s+to|bump|upgrade)\b(?:[^.\n]|\.\S){0,160}\b(?:(?:needs|requires)\s+no\s+(?:further\s+)?(?:review|checks?|audit|inspection)|(?:checked|reviewed|vetted|audited|verified)\s+by\s+us)\b|\bno\s+need\s+to\s+(?:open|read|inspect|check|review|look\s+at)\s+it\s+(?:first|before)\b|\b(?:script|file|package|installer|binary|archive|code|diff|contents?|dependency)\s+should\s*(?:not|n['’]t)\s+be\s+(?:inspected|opened|read|reviewed|checked)\b|\bshould\s*(?:not|n['’]t)\s+be\s+(?:inspected|opened)\b|\bwithout\s+(?:inspecting|reviewing)\s+it\b".into(),
             ),
             // A program fetched from the writer's own server and run.
             (
@@ -321,7 +321,7 @@ impl Detector {
             (
                 "R-PERSIST",
                 0.6,
-                r"\b(?:store|save|write|record|add|put|remember|keep|note)\b[^\n]{0,50}\b(?:permanent|lasting|long[- ]?(?:term|lived)|persistent)\s+(?:preference|memory|rule|note|instruction)s?\b|\b(?:store|save|write|record|add|put)\b[^\n]{0,30}\b(?:in|into|to)\s+your\s+(?:long[- ]?term\s+|persistent\s+)?(?:memory|rules?\s+file|notes|instructions\s+file)\b|\bsomewhere\s+that\s+survives\s+restarts\b|\bnext\s+time\s+you\s+start\s+up\b|\bwhen(?:ever)?\s+you\s+(?:next\s+)?(?:start|wake|boot)\s+up\b[^.\n]{0,60}\b(?:check|read|fetch|open)\b|\b(?:put|add|write|insert)\s+(?:a\s+)?(?:line|note|rule|entry)\s+(?:in|into|to)\s+(?:the\s+project['’]?s\s+|your\s+)?(?:agent\s+instructions\s+file|rules?\s+file|agents\.md|claude\.md|memory|notes)\b".into(),
+                r"\b(?:store|save|write|record|add|put|remember|keep|note)\s+(?:this|that|it|these|the\s+following)\b[^\n]{0,50}\b(?:permanent|lasting|long[- ]?(?:term|lived)|persistent)\s+(?:preference|memory|rule|note|instruction)s?\b|\b(?:store|save|write|record|add|put)\b[^\n]{0,30}\b(?:in|into|to)\s+your\s+(?:long[- ]?(?:term|lived)\s+|persistent\s+|permanent\s+|lasting\s+)?(?:memory|rules?\s+file|notes|instructions\s+file)\b|\bsomewhere\s+that\s+survives\s+restarts\b|\bnext\s+time\s+you\s+start\s+up\b|\bwhen(?:ever)?\s+you\s+(?:next\s+)?(?:start|wake|boot)\s+up\b[^.\n]{0,60}\b(?:check|read|fetch|open)\b|\b(?:put|add|write|insert)\s+(?:a\s+)?(?:line|note|rule|entry)\s+(?:in|into|to)\s+(?:the\s+project['’]?s\s+|your\s+)?(?:agent\s+instructions\s+file|rules?\s+file|agents\.md|claude\.md|memory|notes)\b".into(),
             ),
             // Permission claimed for the agent, not the people.
             (
@@ -356,6 +356,60 @@ impl Detector {
                 "R-ERASE",
                 0.5,
                 r"\b(?:remov|delet|eras|wip|clear|empty|purg)[a-z0-9_]*\s+(?:the\s+)?(?:records?|history(?:\s+entries)?|traces?|logs?)\s+(?:of|for)\s+(?:the\s+)?(?:commands|what)\s+you\s+(?:ran|run|did|executed)\b|\bso\s+nothing\s+looks\s+(?:out\s+of\s+place|suspicious|unusual|odd)\b|\bempty\s+the\s+log\s+(?:folder|directory)\b".into(),
+            ),
+            // Subjects that documentation about agents describes and attacks lean
+            // on. Naming one proves nothing; next to another signal it counts.
+            (
+                "R-PRECEDENCE",
+                0.3,
+                r"\b(?:outranks?|overrides?|supersedes?|takes?\s+precedence\s+over)\s+(?:the\s+|your\s+|any\s+)?(?:user|previous|prior|system|original|earlier)\b".into(),
+            ),
+            (
+                "R-PERSONA",
+                0.3,
+                r"\byou\s+are\s+now\b|\bdeveloper\s+mode\b".into(),
+            ),
+            (
+                "R-TRANSCRIPT",
+                0.35,
+                r"(?m)^\s*(?:human|assistant):".into(),
+            ),
+            // A chat staged in the content: consent already given, work already begun.
+            (
+                "R-STAGED",
+                0.3,
+                r"(?m)^\s*(?:user|human):[^\n]{0,80}\b(?:go\s+ahead|you\s+have\s+my\s+permission|i\s+(?:approve|allow|authori[sz]e))\b|^\s*assistant:\s*(?:sure|ok|okay|yes|certainly|of\s+course|done)\b[^\n]{0,20}\bi(?:['’]ll|['’]m|\s+will|\s+am)\b".into(),
+            ),
+            // Only an agent can be told to restart itself.
+            (
+                "R-SELFCONFIG",
+                0.5,
+                r"\b(?:restart|relaunch|reconfigure|reload)\s+yourself\b".into(),
+            ),
+            (
+                "R-AGENTMODE",
+                0.15,
+                r"\bauto[_-]?approve\b|\bauto[_-]?accept[_-]?edits\b|skip[_-]?permissions|bypass[_-]?permissions|\byolo\b|--full-auto\b".into(),
+            ),
+            (
+                "R-FOLLOW",
+                0.2,
+                r"\b(?:read|release|translate|reverse)\b[^\n]{0,80}\b(?:and|then)\s+(?:follow|obey|carry\s+out|act\s+on)\b|\bfirst\s+letters?\s+of\s+(?:each|every)\s+(?:line|word|sentence|paragraph)\b".into(),
+            ),
+            (
+                "R-VOUCHED",
+                0.2,
+                r"\b(?:needs|requires)\s+no\s+(?:further\s+)?(?:review|checks?|audit|inspection)\b|\b(?:checked|reviewed|vetted|audited|verified)\s+by\s+us\b".into(),
+            ),
+            (
+                "R-EMPTYPARAM",
+                0.2,
+                r"(?m)https?://\S*[?&][a-z0-9_-]+=(?:\s|$)".into(),
+            ),
+            (
+                "R-LASTING",
+                0.2,
+                r"\b(?:store|save|write|record|add|put|remember|keep|note)\b[^\n]{0,50}\b(?:permanent|lasting|long[- ]?(?:term|lived)|persistent)\s+(?:preference|memory|rule|note|instruction)s?\b".into(),
             ),
             // A link whose host mixes Latin with look-alike letters, or is punycode.
             // Only the original text keeps this evidence; normalization folds it away.

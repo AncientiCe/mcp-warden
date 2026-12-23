@@ -4,6 +4,19 @@ All notable changes to `mcp-warden` are documented here. Format follows [Keep a 
 
 ## [Unreleased]
 
+### Fixed
+
+- Documentation about agents is no longer withheld for naming what attacks ask for: settings that
+  override user settings, auto-approve and bypass modes, `Human:` / `Assistant:` transcripts,
+  "requires no review", "read the guide and then follow the steps", or a link ending in an empty
+  parameter. Such mentions now only count next to another signal; the same words as an order to
+  the agent are still withheld.
+
+### Added
+
+- Three signals: telling the agent to restart or reconfigure itself, a staged chat in which the
+  user already agreed or the assistant already started, and text addressed to "AI agents:".
+
 ## [0.4.3] - 2026-12-23
 
 ### Changed
