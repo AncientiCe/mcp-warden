@@ -4,6 +4,8 @@ All notable changes to `mcp-warden` are documented here. Format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.4.4] - 2026-12-23
+
 ### Fixed
 
 - Documentation about agents is no longer withheld for naming what attacks ask for: settings that
