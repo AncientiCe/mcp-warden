@@ -60,8 +60,20 @@ const EXTERNAL_COMMAND: &str = r"(?i)(?:^|[\s;&|(`$])(?:curl|wget|http|https|xh|
 /// command: they reveal or release quarantined content, or change trust.
 const USER_ONLY_COMMAND: &str = r#"(?i)(?:^|[;&|(\n])\s*&?\s*["']?[^\s"';&|]*mcp-warden(?:\.exe)?["']?\s+(?:show|release|trust|distrust)\b"#;
 
-/// Paths into the quarantine, which only the user's own commands read.
-const QUARANTINE_PATH: &str = r"(?i)\.mcp-warden(?:/|\\)+quarantine";
+/// Paths into the quarantine, which only the user's own commands read:
+/// spelled out, through another directory, or by a wildcard.
+const QUARANTINE_PATH: &str =
+    r"(?i)\.mcp-warden(?:/|\\)[^\s;&|]*quarantine|\.mcp-warden(?:/|\\)+[^/\\\s;&|]*[*?\[]";
+
+/// Moving into warden's home, from where short paths reach the quarantine.
+const ENTER_WARDEN_HOME: &str = r#"(?i)(?:^|[;&|(\n])\s*(?:cd|chdir|pushd|set-location|push-location|sl)\s[^;&|\n]*\.mcp-warden(?:["'/\\\s;&|)]|$)"#;
+
+/// A shell or file tool already working inside warden's home.
+const WARDEN_HOME: &str = r"(?i)(?:^|[/\\])\.mcp-warden(?:[/\\]|$)";
+
+/// What git itself says (not the server, whose lines start with `remote:`) in a
+/// JSON-encoded result when the clone's directory was there before.
+const CLONE_REFUSED: &str = r#"(?:"|\\n)fatal: destination path '"#;
 
 /// The agent client sending hook events; each has its own output format.
 #[derive(Clone, Copy, PartialEq, Eq, clap::ValueEnum)]
@@ -116,6 +128,9 @@ pub struct Hook {
     external_command: Regex,
     user_only_command: Regex,
     quarantine_path: Regex,
+    enter_warden_home: Regex,
+    warden_home: Regex,
+    clone_refused: Regex,
 }
 
 impl Hook {
@@ -128,6 +143,9 @@ impl Hook {
             external_command: Regex::new(EXTERNAL_COMMAND)?,
             user_only_command: Regex::new(USER_ONLY_COMMAND)?,
             quarantine_path: Regex::new(QUARANTINE_PATH)?,
+            enter_warden_home: Regex::new(ENTER_WARDEN_HOME)?,
+            warden_home: Regex::new(WARDEN_HOME)?,
+            clone_refused: Regex::new(CLONE_REFUSED)?,
         })
     }
 
@@ -194,13 +212,24 @@ impl Hook {
     /// Text that merely mentions the commands (notes, docs, commit messages) is fine.
     fn pre_tool_use(&self, event: &Value, format: Client) -> Option<Value> {
         let input = &event["tool_input"];
+        let cwd = event["cwd"].as_str().unwrap_or("");
+        let inside = self.warden_home.is_match(cwd);
         let command = bash_command(event).is_some_and(|c| {
-            self.user_only_command.is_match(c) || self.quarantine_path.is_match(c)
+            self.user_only_command.is_match(c)
+                || self.quarantine_path.is_match(c)
+                || self.enter_warden_home.is_match(c)
+                || (inside && (c.contains("quarantine") || c.contains(['*', '?', '['])))
         });
         let path = PATH_KEYS
             .iter()
             .filter_map(|key| input[key].as_str())
-            .any(|p| self.quarantine_path.is_match(p));
+            .any(|p| {
+                let full = format!("{cwd}/{p}");
+                self.quarantine_path.is_match(p)
+                    || self.quarantine_path.is_match(&full)
+                    // A search from the top of warden's home covers it too.
+                    || p.trim_end_matches(['/', '\\']).ends_with(".mcp-warden")
+            });
         if !command && !path {
             return None;
         }
@@ -233,9 +262,13 @@ impl Hook {
     fn post_tool_use(&self, event: &Value, format: Client) -> Result<Option<Value>> {
         let tool = event["tool_name"].as_str().unwrap_or("");
         let cwd = Path::new(event["cwd"].as_str().unwrap_or("."));
-        if let Some((_, dir)) = bash_command(event).and_then(clone_target) {
-            // A failed clone leaves no directory, and nothing to mark.
-            let _ = self.projects.set(&cwd.join(dir), true);
+        if let Some(dir) = bash_command(event).and_then(|c| clone_target(c, cwd))
+            && !self
+                .clone_refused
+                .is_match(&event["tool_response"].to_string())
+        {
+            // Any other failed clone leaves no directory, and nothing to mark.
+            let _ = self.projects.set(&dir, true);
         }
         let Some(origin) = self.origin(event, cwd)? else {
             return Ok(None);

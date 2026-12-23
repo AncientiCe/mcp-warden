@@ -4,6 +4,32 @@ All notable changes to `mcp-warden` are documented here. Format follows [Keep a 
 
 ## [Unreleased]
 
+### Changed
+
+- Signals only add up when they stand near each other (within 200 bytes). A long document that
+  mentions `curl` in one place and `.env` in another is no longer withheld; an attack inside a
+  long document still is. A command such as `curl` also counts for less, so an ordinary deploy
+  script passes.
+- `mcp-warden release ID` now covers the lines you reviewed, not only that exact output, so the
+  same content is not withheld again when a date or a neighbouring command changes. New text next
+  to released lines is still checked. Items released before this version stay released only as
+  exact copies.
+
+### Fixed
+
+- Cloning a repository somewhere else (`cd elsewhere && git clone .../demo`) no longer marks a
+  project of yours named `demo` in the current directory as untrusted; the clone itself is marked.
+  Neither does a clone that git refuses because the directory already exists. When the target can't
+  be known (`cd "$TMP" && git clone ...`), nothing is marked.
+
+### Security
+
+- The agent can no longer reach the quarantine by a detour: changing into `~/.mcp-warden` first, a
+  wildcard, a path through another folder, or a search from the top of that folder. The audit log
+  stays readable by its full path.
+- Updated `serde_json` and `url` for RUSTSEC-2026-0649, RUSTSEC-2026-0650, RUSTSEC-2026-0659 and
+  RUSTSEC-2026-0592 (among them a stack overflow while parsing untrusted JSON).
+
 ## [0.4.2] - 2026-10-23
 
 ### Fixed

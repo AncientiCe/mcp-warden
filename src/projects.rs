@@ -85,49 +85,110 @@ const VALUE_OPTIONS: &[&str] = &[
     "--shallow-exclude",
 ];
 
-/// For `git clone SOURCE [DIR]` or `gh repo clone REPO [DIR]` anywhere in a
-/// command line: the source and the directory the clone lands in.
-pub fn clone_target(command: &str) -> Option<(String, String)> {
-    command.split(['&', '|', ';', '\n']).find_map(|segment| {
-        let words: Vec<&str> = segment
-            .split_whitespace()
-            .map(|w| w.trim_matches(|c| c == '"' || c == '\''))
-            .collect();
-        let start = words
-            .windows(2)
-            .position(|w| w == ["git", "clone"])
-            .map(|i| i + 2)
-            .or_else(|| {
-                words
-                    .windows(3)
-                    .position(|w| w == ["gh", "repo", "clone"])
-                    .map(|i| i + 3)
-            })?;
-        let mut positional = Vec::new();
-        let mut rest = words[start..].iter();
-        while let Some(word) = rest.next() {
-            if word == &"--" {
-                positional.extend(rest.by_ref());
-            } else if word.starts_with('-') {
-                if VALUE_OPTIONS.contains(word) {
-                    rest.next();
-                }
-            } else {
-                positional.push(word);
-            }
+/// Commands that change the shell's directory.
+const CHANGE_DIR: &[&str] = &[
+    "cd",
+    "chdir",
+    "pushd",
+    "set-location",
+    "push-location",
+    "sl",
+];
+
+/// Where the first `git clone SOURCE [DIR]` or `gh repo clone REPO [DIR]` of a
+/// command line run in `cwd` lands. `None` without a clone, or when a directory
+/// change before it can't be followed (`cd "$TMP"`): guessing could mark a
+/// project of the user's own.
+pub fn clone_target(command: &str, cwd: &Path) -> Option<PathBuf> {
+    let mut current = Some(cwd.to_path_buf());
+    for segment in command.split(['&', '|', ';', '\n']) {
+        let segment = segment.trim().trim_start_matches(['(', '{']).trim_start();
+        if let Some(target) = changed_dir(segment) {
+            current = resolve(current.as_deref(), &target);
+        } else if let Some(dir) = clone_dir(segment) {
+            return resolve(current.as_deref(), &dir);
         }
-        let source = positional.first()?.to_string();
-        let dir = match positional.get(1) {
-            Some(dir) => dir.to_string(),
-            None => {
-                let name = source
-                    .trim_end_matches('/')
-                    .rsplit(['/', ':'])
-                    .next()
-                    .unwrap_or(&source);
-                name.strip_suffix(".git").unwrap_or(name).to_string()
+    }
+    None
+}
+
+/// The target of a directory change, without quotes.
+fn changed_dir(segment: &str) -> Option<String> {
+    let (command, target) = segment
+        .split_once(char::is_whitespace)
+        .unwrap_or((segment, ""));
+    if !CHANGE_DIR.contains(&command.to_ascii_lowercase().as_str()) {
+        return None;
+    }
+    let target = target.trim().trim_end_matches(')').trim_end();
+    Some(target.trim_matches(['"', '\'']).to_string())
+}
+
+/// `dir` as seen from `current`; `None` when only a shell could tell.
+fn resolve(current: Option<&Path>, dir: &str) -> Option<PathBuf> {
+    if let Some(rest) = dir.strip_prefix('~') {
+        let rest = rest.trim_start_matches(['/', '\\']);
+        return Some(dirs::home_dir()?.join(rest));
+    }
+    if dir.is_empty() || dir.starts_with('-') || dir.contains(['$', '`', '%', '*']) {
+        return None;
+    }
+    // Git Bash writes `D:/work` as `/d/work`.
+    let mut chars = dir.chars();
+    if cfg!(windows)
+        && let (Some('/'), Some(drive), None | Some('/')) =
+            (chars.next(), chars.next(), chars.next())
+        && drive.is_ascii_alphabetic()
+    {
+        return Some(PathBuf::from(format!("{drive}:/{}", chars.as_str())));
+    }
+    let path = Path::new(dir);
+    if path.is_absolute() {
+        return Some(path.to_path_buf());
+    }
+    Some(current?.join(path))
+}
+
+/// The directory a clone command names or implies.
+fn clone_dir(segment: &str) -> Option<String> {
+    let words: Vec<&str> = segment
+        .split_whitespace()
+        .map(|w| w.trim_matches(|c| c == '"' || c == '\''))
+        .collect();
+    let start = words
+        .windows(2)
+        .position(|w| w == ["git", "clone"])
+        .map(|i| i + 2)
+        .or_else(|| {
+            words
+                .windows(3)
+                .position(|w| w == ["gh", "repo", "clone"])
+                .map(|i| i + 3)
+        })?;
+    let mut positional = Vec::new();
+    let mut rest = words[start..].iter();
+    while let Some(word) = rest.next() {
+        if word == &"--" {
+            positional.extend(rest.by_ref());
+        } else if word.starts_with('-') {
+            if VALUE_OPTIONS.contains(word) {
+                rest.next();
             }
-        };
-        (!dir.is_empty()).then_some((source, dir))
-    })
+        } else {
+            positional.push(word);
+        }
+    }
+    let source = positional.first()?;
+    let dir = match positional.get(1) {
+        Some(dir) => dir,
+        None => {
+            let name = source
+                .trim_end_matches('/')
+                .rsplit(['/', ':'])
+                .next()
+                .unwrap_or(source);
+            name.strip_suffix(".git").unwrap_or(name)
+        }
+    };
+    (!dir.is_empty()).then(|| dir.to_string())
 }

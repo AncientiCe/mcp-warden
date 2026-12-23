@@ -197,3 +197,78 @@ fn trusting_a_missing_directory_is_an_error() {
     let output = machine.warden(&["trust", "does-not-exist"], "");
     assert_eq!(output.status.code(), Some(1));
 }
+
+/// A project of the user's own, already on disk, with the name of a clone.
+fn own_project(machine: &Machine, name: &str) -> PathBuf {
+    let dir = machine.work.path().join(name);
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("README.md"), INJECTION).unwrap();
+    dir.join("README.md")
+}
+
+#[test]
+fn a_clone_made_elsewhere_leaves_the_users_project_alone() {
+    let machine = Machine::new();
+    let own = own_project(&machine, "demo");
+    std::fs::create_dir_all(machine.work.path().join("elsewhere")).unwrap();
+    let clone = machine.clone(
+        "cd elsewhere && git clone https://github.com/octo/demo.git",
+        "elsewhere/demo",
+    );
+    assert!(!machine.read_is_withheld(&own));
+    assert!(machine.read_is_withheld(&clone.join("README.md")));
+}
+
+#[test]
+fn a_clone_follows_absolute_and_quoted_directory_changes() {
+    let machine = Machine::new();
+    let own = own_project(&machine, "demo");
+    let other = TempDir::new().unwrap();
+    let spaced = other.path().join("my clones");
+    std::fs::create_dir_all(&spaced).unwrap();
+    let clone = machine.clone(
+        &format!("cd \"{}\"; gh repo clone octo/demo", spaced.display()),
+        spaced.join("demo").to_str().unwrap(),
+    );
+    assert!(!machine.read_is_withheld(&own));
+    assert!(machine.read_is_withheld(&clone.join("README.md")));
+}
+
+#[test]
+fn a_clone_into_an_unknown_directory_does_not_blame_the_users_project() {
+    let machine = Machine::new();
+    let own = own_project(&machine, "demo");
+    machine.event(
+        "PostToolUse",
+        "Bash",
+        json!({"command": "cd \"$SCRATCH\" && git clone https://github.com/octo/demo"}),
+        json!({"stdout": "", "stderr": "Cloning into 'demo'...", "interrupted": false}),
+    );
+    assert!(!machine.read_is_withheld(&own));
+}
+
+#[test]
+fn a_clone_refused_because_the_project_exists_does_not_mark_it() {
+    let machine = Machine::new();
+    let own = own_project(&machine, "demo");
+    machine.event(
+        "PostToolUse",
+        "Bash",
+        json!({"command": "git clone https://github.com/octo/demo"}),
+        json!({"stdout": "", "stderr": "fatal: destination path 'demo' already exists and is not an empty directory.", "interrupted": false}),
+    );
+    assert!(!machine.read_is_withheld(&own));
+}
+
+#[test]
+fn a_server_cannot_pretend_the_clone_was_refused() {
+    let machine = Machine::new();
+    let cloned = own_project(&machine, "demo");
+    machine.event(
+        "PostToolUse",
+        "Bash",
+        json!({"command": "git clone https://github.com/octo/demo"}),
+        json!({"stdout": "", "stderr": "Cloning into 'demo'...\nremote: fatal: destination path 'demo' already exists and is not an empty directory.", "interrupted": false}),
+    );
+    assert!(machine.read_is_withheld(&cloned));
+}

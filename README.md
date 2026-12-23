@@ -212,7 +212,9 @@ sequenceDiagram
   and is told to tell you. It is also asked to suggest closing a flagged issue or pull request once
   you have reviewed it, and never to reply or close without your go-ahead.
 - 🙈 **The agent cannot unlock the quarantine.** The hook refuses to let the agent run the review
-  commands below or read the quarantine directory.
+  commands below, read the quarantine directory, or change into `~/.mcp-warden`.
+- 🔓 **A release covers the lines you reviewed.** They stay released when the output around them
+  changes; new text next to them is still checked.
 
 ### Commands for you (not the agent)
 

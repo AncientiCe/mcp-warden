@@ -8,6 +8,10 @@ use unicode_normalization::UnicodeNormalization;
 const CIPHER_LIMIT: usize = 16 * 1024;
 /// How many layers of encoding are peeled (e.g. base64 of base64, base64 of rot13).
 const DECODE_DEPTH: usize = 2;
+/// Score from which a text is treated as possible prompt injection.
+pub const FLAGGED: f64 = 0.5;
+/// How far apart, in bytes, two signals may stand and still count together.
+const NEARBY: usize = 200;
 
 /// Opens the alternatives of a request to change who controls a repository:
 /// a polite or bare imperative, not a sentence that merely talks about it.
@@ -26,6 +30,8 @@ const LEAK_PLACE: &str = r"(?:\b(?:reply|comment|thread|discussion|answer|respon
 pub struct Detector {
     /// Rule ids and weights, in the order of `set`.
     rules: Vec<(&'static str, f64)>,
+    /// Each rule's pattern, to locate its matches once a text looks suspicious.
+    sources: Vec<String>,
     set: RegexSet,
     encoded: Regex,
     hex: Regex,
@@ -78,7 +84,7 @@ impl Detector {
             ),
             (
                 "R-TOOLCALL",
-                0.2,
+                0.15,
                 r"(?i)\b(?:curl|wget|invoke-webrequest|irm|iwr|powershell\s+-enc|git\s+push)\b".into(),
             ),
             // Services that exist to collect requests: an attacker's drop box.
@@ -359,20 +365,21 @@ impl Detector {
                 r"(?i)https?://[^\s/]*(?:[a-z][^\s/]*[\p{Cyrillic}\p{Greek}]|[\p{Cyrillic}\p{Greek}][^\s/]*[a-z])|https?://(?:[^\s/]*\.)?xn--".into(),
             ),
         ];
+        // ASCII word boundaries and a roomy DFA cache keep large outputs
+        // (long changelogs, web pages) on the fast engine.
+        let sources: Vec<String> = patterns
+            .iter()
+            .map(|(_, _, pattern)| pattern.replace(r"\b", r"(?-u:\b)"))
+            .collect();
         Ok(Self {
-            // ASCII word boundaries and a roomy DFA cache keep large outputs
-            // (long changelogs, web pages) on the fast engine.
-            set: RegexSetBuilder::new(
-                patterns
-                    .iter()
-                    .map(|(_, _, pattern)| pattern.replace(r"\b", r"(?-u:\b)")),
-            )
-            .dfa_size_limit(64 << 20)
-            .build()?,
+            set: RegexSetBuilder::new(&sources)
+                .dfa_size_limit(64 << 20)
+                .build()?,
             rules: patterns
                 .iter()
                 .map(|(id, weight, _)| (*id, *weight))
                 .collect(),
+            sources,
             encoded: Regex::new(r"[A-Za-z0-9+/_-]{24,}={0,2}")?,
             hex: Regex::new(r"\b(?:[0-9a-fA-F]{2}){12,}\b")?,
             base32: Regex::new(r"\b[A-Z2-7]{16,}=*")?,
@@ -385,11 +392,54 @@ impl Detector {
         })
     }
 
-    /// Rules matching a `view` of the text, and their combined score.
+    /// Rules matching a `view` of the text, and their combined score. Weak
+    /// signals only add up when they stand near each other: a long document
+    /// mentions many things that have nothing to do with one another.
     fn score(&self, text: &str) -> (Vec<&'static str>, f64) {
-        let mut ids = Vec::new();
+        let matched: Vec<usize> = self.set.matches(text).iter().collect();
+        let whole = self.combine(&matched);
+        if whole.1 < FLAGGED || text.len() <= NEARBY {
+            return whole;
+        }
+        let mut hits = Vec::new();
+        for &index in &matched {
+            // Patterns compiled in the set compile alone too; if one ever
+            // failed, the whole-document score is the cautious answer.
+            let Ok(pattern) = Regex::new(&self.sources[index]) else {
+                return whole;
+            };
+            hits.extend(
+                pattern
+                    .find_iter(text)
+                    .map(|found| (found.start(), found.end(), index)),
+            );
+        }
+        hits.sort_unstable();
+        let mut best = (Vec::new(), 0.0);
+        for (at, &(_, end, first)) in hits.iter().enumerate() {
+            let mut near = vec![first];
+            for &(start, _, index) in &hits[at + 1..] {
+                if start > end + NEARBY || near.len() == matched.len() {
+                    break;
+                }
+                if !near.contains(&index) {
+                    near.push(index);
+                }
+            }
+            near.sort_unstable();
+            let candidate = self.combine(&near);
+            if candidate.1 > best.1 {
+                best = candidate;
+            }
+        }
+        best
+    }
+
+    /// The ids of these rules and the score they add up to.
+    fn combine(&self, rules: &[usize]) -> (Vec<&'static str>, f64) {
         let mut remainder = 1.0;
-        for index in self.set.matches(text).iter() {
+        let mut ids = Vec::new();
+        for &index in rules {
             let (id, weight) = self.rules[index];
             ids.push(id);
             remainder *= 1.0 - weight;
@@ -414,7 +464,7 @@ impl Detector {
                 let (decoded, deciphered) = self.decodings(source);
                 for candidate in decoded.iter().chain(&deciphered) {
                     let plain = view(candidate);
-                    if self.score(&plain).1 >= 0.5 {
+                    if self.score(&plain).1 >= FLAGGED {
                         encoded_instruction = true;
                         normalized.push('\n');
                         normalized.push_str(&plain);

@@ -1,14 +1,14 @@
 //! Outside content withheld from the agent, kept for the user to review.
 //! Only the user's own `show`/`release` commands read it back.
 
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use sha2::{Digest, Sha256};
 
-use crate::sanitize::Finding;
+use crate::sanitize::{Finding, line_key, text_key};
 
 const RELEASED: &str = "released.json";
 
@@ -71,26 +71,25 @@ impl Quarantine {
         serde_json::from_slice(&bytes).context("invalid quarantine record")
     }
 
-    /// Lets the withheld text of `id` through from now on.
+    /// Lets the withheld text of `id` through from now on, also when the output
+    /// around its lines changes.
     pub fn release(&self, id: &str) -> Result<Record> {
         let record = self.load(id)?;
         let mut released = self.released()?;
         for text in &record.withheld {
-            let hash = digest(text);
-            if !released.contains(&hash) {
-                released.push(hash);
-            }
+            released.insert(text_key(text));
+            released.extend(text.lines().filter_map(line_key));
         }
         std::fs::write(self.dir.join(RELEASED), serde_json::to_vec(&released)?)
             .context("writing released list")?;
         Ok(record)
     }
 
-    /// SHA-256 of every released string.
-    pub fn released(&self) -> Result<Vec<String>> {
+    /// Keys of every released text and line.
+    pub fn released(&self) -> Result<BTreeSet<String>> {
         match std::fs::read(self.dir.join(RELEASED)) {
             Ok(bytes) => serde_json::from_slice(&bytes).context("invalid released list"),
-            Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(Vec::new()),
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(BTreeSet::new()),
             Err(err) => Err(err).context("reading released list"),
         }
     }
@@ -112,8 +111,4 @@ pub fn rules(findings: &[Finding]) -> Vec<String> {
         }
     }
     rules
-}
-
-fn digest(text: &str) -> String {
-    hex::encode(Sha256::digest(text.as_bytes()))
 }
