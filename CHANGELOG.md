@@ -4,6 +4,8 @@ All notable changes to `mcp-warden` are documented here. Format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.4.3] - 2026-12-23
+
 ### Changed
 
 - Signals only add up when they stand near each other (within 200 bytes). A long document that
